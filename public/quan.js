@@ -74,7 +74,7 @@ const keu = () => { if (!coChuong || !am) return; [0, .22, .44].forEach((t, i) =
 const veChuong = () => { $('chuong').textContent = coChuong ? 'Chuông: bật' : 'Bấm để bật chuông'; $('chuong').classList.toggle('tat', !coChuong); };
 $('chuong').addEventListener('click', async () => { coChuong = !coChuong; if (coChuong) { am ??= new AudioContext(); await am.resume(); keu(); } veChuong(); });
 let khoaMan; const giuSang = async () => { try { if (toi && !document.hidden) khoaMan = await navigator.wakeLock?.request('screen'); } catch {} };
-const veDay = p => { $('sapday').hidden = !(p >= 90); $('sapday').textContent = p >= 100 ? 'Chỗ lưu đơn đã đầy, web có thể không nhận được đơn mới. Báo ngay cho người làm web.' : `Chỗ lưu đơn đã đầy ${p}%. Báo người làm web xử lý sớm, đầy hẳn thì web không nhận được đơn mới.`; };
+const veDay = p => { $('sapday').hidden = !(p >= 90); $('sapday').textContent = p >= 100 ? 'Chỗ lưu đơn đã đầy, web có thể không nhận được đơn mới. Báo ngay cho người làm web!' : `Chỗ lưu đơn đã đầy ${p}%. Báo người làm web xử lý sớm, đầy hẳn thì web không nhận được đơn mới!`; };
 let dangLay = false;
 const lay = async () => { if (!toi || dangLay) return; dangLay = true;
  try { const x = await goi('/api/quan/don?v=' + encodeURIComponent(ban)); $('matmang').hidden = true;
