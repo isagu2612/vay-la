@@ -63,8 +63,8 @@ ok(n.nhatky.filter(x => x.canh).map(x => x.viec).sort(), ['Bớt món', 'Huỷ �
 ok((await goi("/api/chu/ngay?d=2020-01-01'--", null, chu)).ma, 400);
 
 // Tạm ngưng nhận đơn
-await goi('/api/quan/mo', {mo: false}, nv); ok((await goi('/api/don', don(it))).ma, 403); ok((await goi('/api/quan/don', don(it), nv)).x.goi, 0, 'quán vẫn nhập đơn được');
-await goi('/api/quan/mo', {mo: true}, nv);
+ok((await goi('/api/quan/mo', {mo: false}, nv)).ma, 403, 'nhân viên không ngưng nhận đơn được'); await goi('/api/quan/mo', {mo: false}, chu); ok((await goi('/api/don', don(it))).ma, 403); ok((await goi('/api/quan/don', don(it), nv)).x.goi, 0, 'quán vẫn nhập đơn được');
+await goi('/api/quan/mo', {mo: true}, chu);
 let chan = 0; for (let i = 0; i < 32; i++) chan += (await goi('/api/don', don(it))).ma === 429; assert.ok(chan > 0, 'phải chặn đặt dồn dập');
 
 // Khoá nhân viên thì mất quyền ngay; đoán mật khẩu bị chặn

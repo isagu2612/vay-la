@@ -150,6 +150,7 @@ async function quan(r, db, duong, b, toi, url) {
  }
  if (duong === '/api/quan/don' && r.method === 'POST') return tra(choQuan(await taoDon(db, b, {nguon: 'quan', nguoi: toi.ten})));
  if (duong === '/api/quan/mo' && r.method === 'POST') {
+  if (!chuQuan) throw new Loi(403, 'Chỉ chủ quán ngưng hoặc mở nhận đơn được.');
   await db.batch([db.prepare(`UPDATE cai SET gt = ? WHERE k = 'mo'`).bind(b.mo ? '1' : '0'), tangBien(db), ghiSo(db, toi.ten, b.mo ? 'Mở nhận đơn' : 'Ngưng nhận đơn')]);
   return tra({mo: !!b.mo});
  }
