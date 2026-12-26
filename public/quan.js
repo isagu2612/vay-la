@@ -35,7 +35,7 @@ const moTab = t => { tab = t; for (const x of ['don', 'so', 'cai']) $('t-' + x).
 $('tab').addEventListener('click', e => { const b = e.target.closest('button'); if (b) moTab(b.dataset.tab); });
 
 /* ---- Đơn ---- */
-const phieu = d => `<article class="phieu giay" data-id="${d.id}"><h4>${tenDon(d)} <small>${d.ngay === homNay ? '' : ngay(d.ngay).slice(0, 5) + ' '}${gio(d.tao)}</small></h4>${monBill(d)}
+const phieu = d => `<article class="phieu giay" data-id="${d.id}"><h4><span>Đơn ${d.so}${d.ban ? ` <i>- ${tenCho(d.ban)}</i>` : ''}</span> <small>${d.ngay === homNay ? '' : ngay(d.ngay).slice(0, 5) + ' '}${gio(d.tao)}</small></h4>${monBill(d)}
 <div class="truot"><span>${d.lm ? 'Xong món thêm thì trượt' : 'Làm xong thì trượt'}</span><button aria-label="${tenDon(d)} đã làm xong">✓</button></div>
 <div class="phu"><button class="lienket" data-v="sua">Sửa, thêm món</button><button class="lienket" data-v="huy">Huỷ đơn</button></div></article>`;
 const gonMon = d => d.mon.map(x => `${x.n} x ${x.k}`).join(', ');
