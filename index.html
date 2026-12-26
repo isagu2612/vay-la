@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vậy Là... Tea & Fast Food</title>
+<meta name="claude:search" content="Website quán Vậy Là... Tea & Fast Food: thực đơn trà trái cây đồng giá 29k và đồ ăn vặt gồm cá viên chiên, xiên chiên, bánh tráng. Khách chọn món, ghi chú riêng từng món, chọn vị sốt, xem tổng tiền, sao chép đơn; sổ bán trong ngày lưu trên máy của người dùng, có nút xoá để mở sổ mới. Nền nâu và kem, hoạ tiết ca-rô, ảnh ly trà và món ăn lớn. Snack shop website, menu, order builder.">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--kem:#fdf4e5;--nau:#511c04;--trung:#ffc53d;--vien:#d9bfa3}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--kem);color:var(--nau);font:16px/1.55 'Be Vietnam Pro',system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%;height:auto;display:block}
+h1,h2{font:italic 400 clamp(34px,5vw,52px)/1.15 'Alfa Slab One',Georgia,serif;margin:0;text-wrap:balance}
+h3{font-size:20px;line-height:1.3;margin:0}
+p{margin:0;max-width:60ch}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--trung);outline-offset:2px;box-shadow:0 0 0 2px var(--nau)}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+.caro{height:24px;background:conic-gradient(var(--nau) 25%,var(--kem) 0 50%,var(--nau) 0 75%,var(--kem) 0) 0 0/24px 24px}
+.nut{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 24px;border:0;border-radius:99px;background:var(--trung);color:var(--nau);font:700 16px 'Be Vietnam Pro',system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.nut:hover{background:#ffd573}
+
+header{position:sticky;top:0;z-index:5;background:var(--nau);color:var(--kem)}
+header .w{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px}
+header img{height:60px;width:auto}
+header.an .w>a{visibility:hidden}
+nav{display:flex;gap:4px}
+nav a{padding:12px;text-decoration:none;font-weight:600}
+nav a:hover{text-decoration:underline;text-underline-offset:6px}
+
+.dau{background:var(--nau);color:var(--kem)}
+.dau .w{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:20px 40px;align-items:center;padding-block:clamp(24px,3vw,40px) 0}
+.chu h1{margin-bottom:24px}
+.chu h1 img{width:min(78%,340px)}
+.chu{padding-bottom:28px}
+@media(max-width:600px){.chu{padding-bottom:0}}
+.ly{display:flex;align-items:flex-end;justify-content:center;align-self:end}
+.ly img{width:34%;margin-inline:-1.5%}
+.ly img:nth-child(2){width:39%;position:relative;z-index:1}
+.dau p{margin-bottom:20px;font-size:17px}
+
+#menu{padding-block:clamp(40px,6vw,72px)}
+.mo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);align-items:center;gap:24px;margin-bottom:28px}
+.mo p{margin-top:14px}
+.mo img{mix-blend-mode:multiply}
+.cot{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
+.nhom{border:2px solid var(--nau);border-radius:20px;overflow:hidden;margin-bottom:24px}
+.nhom>div{background:var(--nau);color:var(--kem);padding:12px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px}
+.nhom b{color:var(--trung);font-size:20px}
+.nhom>p{padding:14px 20px 4px}
+.nhom>p+ul{grid-template-columns:minmax(0,1fr)}
+.nhom>p+ul li{padding:10px 0}
+.nhom ul{list-style:none;margin:0;padding:4px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px}
+.nhom li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:62px;border-bottom:1px solid var(--vien);font-weight:600}
+.nhom li{flex-wrap:wrap;align-content:center}.nhom li>span{flex:1}
+.gc{flex:0 0 100%;min-height:44px;margin-bottom:10px;padding:8px 12px;font:16px 'Be Vietnam Pro',system-ui,sans-serif;color:var(--nau);background:#fff;border:2px solid var(--nau);border-radius:12px}
+.chon{flex:0 0 100%;display:grid;gap:10px;margin-bottom:10px}
+.chon div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.chon div span{min-width:44px}
+.chon button{min-height:44px;padding:6px 16px;border:2px solid var(--nau);border-radius:99px;background:none;color:var(--nau);font:600 15px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}
+.chon button[aria-pressed=true]{background:var(--trung)}
+.chon button[aria-pressed=true]::before{content:'✓ '}
+.gc[hidden]{display:none}
+.gc::placeholder,textarea::placeholder{color:#7d5a45;opacity:1}
+#ds small{display:block;font-size:14px;font-style:italic;overflow-wrap:anywhere}#ds b{flex:none}
+.nhom small{display:block;font-size:13px;font-weight:400;font-style:italic}
+.nhom .best{width:max-content;background:#c8281c;color:#fff;font-style:normal;font-weight:600;border-radius:99px;padding:0 9px}
+.anh{flex:none;width:56px;height:56px;border-radius:14px;object-fit:cover;margin-block:6px}
+.dem{display:flex;align-items:center;flex:none}
+.dem button{width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;color:var(--nau)}
+.dem button span{display:grid;place-items:center;width:32px;height:32px;margin:auto;border-radius:50%;border:2px solid var(--nau);font:700 18px/1 system-ui}
+.dem button:last-child span{background:var(--nau);color:var(--kem)}
+.dem button:hover span{background:var(--trung);color:var(--nau)}
+.dem output{width:22px;text-align:center;font-weight:700}
+.dem.khong button:first-child,.dem.khong output{visibility:hidden}
+
+#don{position:sticky;top:92px;background:var(--trung);border-radius:20px;padding:22px}
+#don h3{font-size:22px}
+#ds{list-style:none;padding:0;margin:12px 0}
+#ds li{display:flex;justify-content:space-between;gap:12px;padding:5px 0}
+input[type=radio]{width:20px;height:20px;accent-color:var(--nau);margin:0}
+textarea{width:100%;font:16px/1.4 'Be Vietnam Pro',system-ui,sans-serif;color:var(--nau);background:var(--kem);border:2px solid var(--nau);border-radius:12px;padding:10px;resize:vertical;margin-top:4px}
+.tong{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;margin:12px 0}
+.tong output{font-size:32px;line-height:1}
+#don .nut{width:100%;background:var(--nau);color:var(--kem)}
+[hidden]{display:none!important}
+#don #mes:not([hidden])+#gui{margin-top:10px;background:none;color:var(--nau);border:2px solid var(--nau)}
+#don .nut:disabled{opacity:.55;cursor:default}
+#xoa{width:100%;min-height:44px;border:0;background:none;color:var(--nau);font:600 15px 'Be Vietnam Pro',system-ui;text-decoration:underline;cursor:pointer}
+#bao{font-size:14px;font-weight:600}
+#chep{display:none}
+#thanh{display:none}
+
+#ghe{background:var(--nau);color:var(--kem)}
+#ghe img{width:min(100%,380px);height:auto;margin:auto}
+#ghe .w{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px 56px;align-items:center;padding-block:clamp(40px,6vw,72px)}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:24px 36px;margin:28px 0 0}
+dl div{border-top:2px solid var(--kem);padding-top:12px}
+dt{font-weight:700;color:var(--trung)}dd{margin:4px 0 0;font-size:18px;overflow-wrap:anywhere}
+#so .w{padding-block:clamp(32px,5vw,56px);border-top:2px solid var(--nau)}
+.sodau{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:10px}
+.soto{display:flex;flex-wrap:wrap;gap:12px 48px;margin:16px 0 24px;font-weight:600}
+.soto b{display:block;font-size:38px;line-height:1.15}
+.socot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px;align-items:start}
+#so ul{list-style:none;margin:6px 0 18px;padding:0}
+#so li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--vien)}
+#so li small{display:block;font-size:14px;overflow-wrap:anywhere}
+#so li.huy span{text-decoration:line-through;opacity:.6}
+#so li button,.soxoa button{flex:none;min-height:44px;padding:6px 16px;border:2px solid var(--nau);border-radius:99px;background:none;color:var(--nau);font:600 15px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}
+.soxoa{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.soxoa #xoaso{border-color:#a3180d;color:#a3180d}.soxoa #xoaso.chac{background:#a3180d;color:#fff}
+footer{padding:22px 0 26px;font-size:14px}
+@media(max-width:1000px){.nhom ul{grid-template-columns:minmax(0,1fr)}.cot{grid-template-columns:minmax(0,1fr) 300px;gap:20px}}
+@media(max-width:760px){
+.cot{grid-template-columns:minmax(0,1fr)}#don{position:static}
+body{padding-bottom:72px}
+#thanh{display:flex;position:fixed;inset:auto 0 0;z-index:6;background:var(--trung);min-height:64px;padding:8px 16px;align-items:center;justify-content:space-between;font-weight:700;border-top:2px solid var(--nau)}
+#thanh a{min-height:44px;background:var(--nau);color:var(--kem)}
+}
+@media(max-width:600px){
+.dau .w,.mo,#ghe .w,.socot{grid-template-columns:minmax(0,1fr)}
+.mo img{width:min(100%,320px);margin:auto}
+header .w{gap:6px}header img{height:50px}nav{gap:0}nav a{padding:12px 7px;font-size:15px}
+}
+@media(max-width:480px){.gc::placeholder{font-size:14px}.chon div{gap:6px}#an .chon div span{flex:0 0 100%}.chon button{padding:6px 10px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<header><div class="w"><a href="#dau" aria-label="Vậy Là..., về đầu trang"><img src="logo-kem.png" alt="Vậy Là... Tea & Fast Food" width="498" height="366"></a>
+<nav aria-label="Trang"><a href="#tra">Trà</a><a href="#an">Ăn vặt</a><a href="#ghe" id="navghe" hidden>Ghé quán</a><a href="#so" id="moso">Sổ doanh thu</a></nav></div></header>
+<main>
+<section class="dau" id="dau"><div class="w"><div class="chu">
+<h1><img src="logo-lon.webp" alt="Vậy Là... Tea & Fast Food" width="1008" height="738"></h1>
+<div><p>Chọn trà, chọn món ăn vặt và vị sốt, rồi gửi đơn cho quán.</p>
+<a class="nut" href="#menu">Xem menu và chọn món</a></div></div>
+<div class="ly"><img src="ly-luu.webp" alt="Ly trà lựu thạch dừa" width="647" height="1000"><img src="ly-quyt.webp" alt="Ly trà quýt ngọc trai" width="727" height="1100"><img src="ly-dau.webp" alt="Ly trà dâu" width="655" height="1100"></div></div></section>
+<div class="caro"></div>
+<section id="menu"><div class="w">
+<div class="mo"><div><h2>Menu của quán</h2><p>Bấm dấu cộng để thêm món, rồi ghi chú riêng ngay dưới món đó. Đơn của bạn tự cộng tiền.</p></div>
+<img src="xien-chien.webp" alt="Mẹt xiên chiên: cá viên, xúc xích, hoành thánh, đậu hũ, thanh cua" width="1020" height="666"></div>
+<div class="cot"><div id="nhom"></div>
+<aside id="don" aria-label="Đơn của bạn"><h3>Đơn của bạn</h3><ul id="ds"></ul>
+
+<label for="ghi">Ghi chú chung cho cả đơn</label><textarea id="ghi" rows="2" maxlength="200" placeholder="Ví dụ: lấy lúc 5 giờ chiều"></textarea>
+<div class="tong"><span>Tổng cộng</span><output id="tong">0đ</output></div>
+<a class="nut" id="mes" target="_blank" rel="noopener" hidden>Đặt món qua Messenger</a>
+<button class="nut" id="gui" disabled>Sao chép và lưu sổ</button>
+<button id="xoa">Xoá đơn</button><p id="bao" role="status"></p>
+<textarea id="chep" rows="7" readonly aria-label="Nội dung đơn"></textarea></aside></div></div></section>
+<section id="ghe" hidden><div class="w"><div><h2>Ghé quán</h2><dl id="tt"></dl></div><img src="banh-trang.webp" alt="Đĩa bánh tráng trộn trứng cút và mẹt bánh tráng chấm" width="987" height="1230"></div></section>
+<section id="so" hidden><div class="w">
+<div class="sodau"><h2>Chốt caaa</h2><button class="nut" id="dongso">Đóng sổ</button></div>
+<p id="songay"></p>
+<div class="soto"><div>Doanh thu<b id="sotien">0đ</b></div><div>Số đơn<b id="sodon">0</b></div></div>
+<div class="socot"><div><h3>Đã bán</h3><ul id="somon"></ul>
+<button class="nut" id="chepso">Sao chép tổng kết</button><p id="sobao" role="status"></p>
+<textarea id="chepsotxt" rows="9" readonly aria-label="Nội dung tổng kết" hidden></textarea></div>
+<div><h3>Từng đơn</h3><ul id="sods"></ul></div></div>
+<div class="soxoa"><button id="xoaso">Xoá sổ, bắt đầu ngày mới</button><button id="laiso" hidden>Lấy lại sổ vừa xoá</button></div>
+</div></section>
+</main>
+<div class="caro"></div>
+<footer><div class="w">Vậy Là... Tea & Fast Food</div></footer>
+<div id="thanh"><span id="tt2"></span><a class="nut" href="#don">Xem đơn</a></div>
+<script>
+{
+/* ====== CHỦ QUÁN SỬA Ở ĐÂY ====== */
+// Điền thông tin giữa hai dấu ''. Để trống hết thì phần "Ghé quán" tự ẩn, điền mục nào hiện mục đó.
+const QUAN = {'Địa chỉ':'', 'Giờ mở cửa':'', 'Điện thoại / Zalo':'', 'Facebook':''};
+// Tên fanpage để nhận đơn qua Messenger: phần sau facebook.com/ , ví dụ 'tenquan'. Để trống thì chỉ có nút sao chép.
+const FANPAGE = '';
+// Mỗi nhóm: tên, giá (29 nghĩa là 29k), danh sách món. Món có ghi chú viết ['Tên món','ghi chú']. Món có giá riêng viết ['Tên món','',30].
+const MENU = [
+ {ten:'Trà trái cây', id:'tra', donvi:'ly', trong:'bình thường', chon:['Ít đá','Ít đường'], goiy:'ví dụ Ly 3 thêm trân châu', gia:29, mon:['Trà lựu thạch dừa','Trà dâu',['Trà xoài chanh dây','Best seller'],'Trà bưởi hồng','Trà quýt ngọc trai','Trà atiso mộc nhãn',['Trà hoa quả','Best seller'],'Trà kiwi nho xanh',['Trà ổi dâu tây','Best seller'],['Trà thơm đác cam','Best seller']]},
+ {ten:'Cá viên chiên', id:'an', sot:1, donvi:'phần', mota:'Bán theo phần, mỗi phần gồm sẵn các loại bên dưới. Chọn sốt riêng cho từng phần. Quán có nhận chiên dùm trứng cút.', goiy:'không lấy thanh cua',
+  mon:[['Cá viên phần 30k','cá viên, bò viên, tôm viên, mực viên, thanh cua, chạo tôm, xúc xích',30],
+   ['Cá viên phần 50k','cá viên, bò viên, tôm viên, mực viên, thanh cua, chạo tôm, xúc xích đỏ, xúc xích Đức, sò điệp, hải sản mayo, hoành thánh',50],
+   ['Cá viên phần 100k','cá viên, bò viên, tôm viên, mực viên, thanh cua, chạo tôm, xúc xích đỏ, xúc xích Đức, sò điệp, hải sản mayo, hoành thánh',100]]},
+ {ten:'Xiên chiên', gia:10, xien:1, mon:['Phô mai que','Xúc xích','Đậu hũ phô mai']},
+ {ten:'Món phần', gia:20, mon:['Khoai tây phô mai','Tokboki phô mai']},
+ {ten:'Bánh tráng', gia:20, mon:['Bánh tráng chấm','Bánh tráng trộn']},
+];
+// Ảnh nhỏ cạnh món, đang tắt cho tới khi đủ hình. Ví dụ: {'Trà dâu':'nho-dau.webp'}
+const ANH = {};
+const SOT = [['Sốt truyền thống',0],['Sốt mắm',5]]; // phụ thu (nghìn đồng) tính cho mỗi phần cá viên
+/* ================================= */
+
+const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const tien=k=>k?(k*1000).toLocaleString('vi-VN')+'đ':'0đ';
+const mon={};
+const dong=(ten,gia,xien,phu,goiy,chon)=>{const so=Object.keys(mon).length;mon[ten]={gia,xien,chon:chon||[]};const t=esc(ten);
+ return `<li>${ANH[ten]?`<img class="anh" src="${ANH[ten]}" alt="" width="56" height="56">`:''}<span>${t}${phu?phu=='Best seller'?'<small class="best">Best seller</small>':`<small>${esc(phu[0].toUpperCase()+phu.slice(1))}</small>`:''}</span><div class="dem khong" data-m="${t}"><button data-d="-1" aria-label="Bớt ${t}"><span>−</span></button><output>0</output><button data-d="1" aria-label="Thêm ${t}"><span>+</span></button></div>${chon?`<div class="chon" data-c="${t}" role="group" aria-label="Tuỳ chọn cho ${t}" hidden></div>`:''}<input class="gc" id="gc${so}" data-g="${t}" maxlength="120" autocomplete="off" aria-label="Ghi chú cho ${t}" placeholder="Ghi chú: ${esc(goiy||'ít cay, để riêng sốt')}" hidden></li>`};
+$('nhom').innerHTML=MENU.map(g=>`<section class="nhom"${g.id?` id="${g.id}"`:''}><div><h3>${esc(g.ten)}</h3>${g.gia?`<b>${g.gia}k${g.xien?'/xiên':''}</b>`:''}</div>${g.mota?`<p>${esc(g.mota)}</p>`:''}<ul>${g.mon.map(m=>[].concat(m)).map(m=>dong(m[0],m[2]||g.gia,g.xien,m[1],g.goiy,g.sot?SOT.map(s=>s[0]):g.chon)).join('')}</ul></section>`).join('');
+for(const g of MENU)for(const m of g.mon)Object.assign(mon[[].concat(m)[0]],{dv:g.donvi||'phần',trong:g.trong||'',sot:!!g.sot});
+if(FANPAGE&&!QUAN['Facebook'])QUAN['Facebook']='facebook.com/'+FANPAGE;
+const coTT=Object.entries(QUAN).filter(([,v])=>v);
+$('ghe').hidden=$('navghe').hidden=!coTT.length;
+$('tt').innerHTML=coTT.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+
+let st={q:{},g:{},c:{},n:''};
+const nap=d=>{if(!d||typeof d!='object')return;st={q:{},g:{},c:{},n:String(d.n||'')};
+ for(const k in d.q||{})if(mon[k]&&d.q[k]>0){st.q[k]=Math.min(99,d.q[k]|0);if(d.g?.[k])st.g[k]=String(d.g[k]).slice(0,120);
+  const c=d.c?.[k];if(Array.isArray(c))st.c[k]=Array.from({length:st.q[k]},(_,i)=>{const x=Array.isArray(c[i])?c[i]:c.some(Array.isArray)?[]:c;return mon[k].chon.filter(o=>x.includes(o))})}};
+const chonLy=(k,i)=>{const c=st.c[k]?.[i]||[];return mon[k].sot&&!c.length?[SOT[0][0]]:c}; // chưa chọn sốt thì là sốt truyền thống
+const them=o=>(SOT.find(s=>s[0]==o)||[])[1]||0;
+const tienMon=k=>{let t=st.q[k]*mon[k].gia;if(mon[k].sot)for(let i=0;i<st.q[k];i++)t+=them(chonLy(k,i)[0]);return t};
+// Các dòng ghi chú của một món; ly nào chọn giống nhau thì gộp lại
+const dongGhi=k=>{const n=st.q[k],gom=new Map(),kq=[];for(let i=0;i<n;i++){const x=chonLy(k,i).map(o=>them(o)?`${o} (+${them(o)}k/${mon[k].dv})`:o).join(', ');gom.set(x,[...(gom.get(x)||[]),i+1])}
+ if(gom.size>1)for(const [x,m] of gom)kq.push(`${mon[k].dv[0].toUpperCase()+mon[k].dv.slice(1)} ${m.join(', ')}: ${x||mon[k].trong}`);
+ else{const x=[...gom.keys()][0];if(x)kq.push(n>1?`Cả ${n} ${mon[k].dv}: ${x}`:x)}
+ const g=(st.g[k]||'').trim();if(g)kq.push(g);return kq};
+const tinh=()=>{const ds=Object.entries(st.q);return{ds,so:ds.reduce((a,[,n])=>a+n,0),tong:ds.reduce((a,[k])=>a+tienMon(k),0)}};
+// Nội dung khi bấm Sao chép đơn
+const chu=()=>{const t=tinh(),d=new Date(),h=x=>String(x).padStart(2,'0'),ke='--------------------';
+ return['ĐƠN VẬY LÀ...',`${h(d.getDate())}/${h(d.getMonth()+1)}/${d.getFullYear()} - ${h(d.getHours())}:${h(d.getMinutes())}`,ke,
+ t.ds.map(([k,n])=>`${n} x ${k}: ${tien(tienMon(k))}${dongGhi(k).map(x=>'\n    + '+x).join('')}`).join('\n\n'),ke,
+ ...(st.n.trim()?['Ghi chú: '+st.n.trim(),ke]:[]),
+ `TỔNG (${t.so} món): ${tien(t.tong)}`].join('\n')};
+const ve=()=>{const t=tinh();
+ document.querySelectorAll('.dem').forEach(e=>{const n=st.q[e.dataset.m]||0;e.classList.toggle('khong',!n);e.querySelector('output').textContent=n});
+ document.querySelectorAll('.chon').forEach(e=>{const k=e.dataset.c,n=st.q[k]||0;e.hidden=!n;
+  if(+e.dataset.n!==n){e.dataset.n=n;const dv=mon[k].dv,Dv=dv[0].toUpperCase()+dv.slice(1);
+   e.innerHTML=Array.from({length:n},(_,i)=>`<div>${n>1?`<span>${Dv} ${i+1}</span>`:''}${mon[k].chon.map(o=>`<button data-i="${i}" data-o="${esc(o)}"${n>1?` aria-label="${esc(o)}, ${dv} ${i+1}"`:''}>${esc(o.replace('Sốt truyền','Truyền'))}${them(o)?` +${them(o)}k`:''}</button>`).join('')}</div>`).join('')}
+  for(const b of e.querySelectorAll('button'))b.setAttribute('aria-pressed',chonLy(k,+b.dataset.i).includes(b.dataset.o))});
+ document.querySelectorAll('.gc').forEach(e=>{const k=e.dataset.g,v=st.g[k]||'';e.hidden=!st.q[k];if(e.value!==v)e.value=v});
+ $('ds').innerHTML=t.so?t.ds.map(([k,n])=>`<li><span>${n} x ${esc(k)}${dongGhi(k).map(x=>`<small>${esc(x)}</small>`).join('')}</span><b>${tien(tienMon(k))}</b></li>`).join(''):'<li>Chưa có món nào.</li>';
+ if($('ghi').value!==st.n)$('ghi').value=st.n;
+ $('tong').textContent=tien(t.tong);$('tt2').textContent=`${t.so} món · ${tien(t.tong)}`;
+ $('gui').disabled=!t.so;$('mes').hidden=!FANPAGE||!t.so;if(FANPAGE)$('mes').href='https://m.me/'+encodeURIComponent(FANPAGE)+'?text='+encodeURIComponent(chu());$('xoa').hidden=!t.so;$('chep').style.display='none'};
+const doi=()=>{$('bao').textContent='';ve();try{localStorage.setItem('vayla-don',JSON.stringify(st))}catch{}};
+document.addEventListener('click',e=>{const b=e.target.closest('.dem button');if(!b)return;const k=b.parentNode.dataset.m,n=Math.min(99,(st.q[k]||0)+ +b.dataset.d);
+ if(n>0){st.q[k]=n;if(st.c[k])st.c[k].length=Math.min(st.c[k].length,n)}else{delete st.q[k];delete st.g[k];delete st.c[k]}doi()});
+$('nhom').addEventListener('click',e=>{const b=e.target.closest('.chon button');if(!b)return;const k=b.closest('.chon').dataset.c,o=b.dataset.o,i=+b.dataset.i,c=chonLy(k,i);
+ st.c[k]=Array.from({length:st.q[k]},(_,j)=>j==i?mon[k].sot?[o]:mon[k].chon.filter(x=>x==o?!c.includes(x):c.includes(x)):chonLy(k,j));doi()});
+$('nhom').addEventListener('input',e=>{const k=e.target.dataset.g;if(k){st.g[k]=e.target.value;doi()}});
+$('ghi').addEventListener('input',e=>{st.n=e.target.value;doi()});
+$('xoa').addEventListener('click',()=>{st={q:{},g:{},c:{},n:''};doi()});
+$('mes').addEventListener('click',()=>{navigator.clipboard?.writeText(chu()).catch(()=>{});$('bao').textContent='Messenger đang mở. Kiểm tra đơn rồi bấm gửi. Nếu khung chat trống, quay lại bấm Sao chép và lưu sổ rồi dán vào.'});
+
+/* ---- Sổ bán: lưu trong trình duyệt của máy đang bấm, máy khác không thấy ---- */
+const hai=x=>String(x).padStart(2,'0'),ngay=ms=>{const d=new Date(ms);return`${hai(d.getDate())}/${hai(d.getMonth()+1)}/${d.getFullYear()}`},gio=ms=>{const d=new Date(ms);return`${hai(d.getHours())}:${hai(d.getMinutes())}`};
+const docSo=(k='vayla-so')=>{try{const a=JSON.parse(localStorage.getItem(k));return Array.isArray(a)?a.filter(x=>x&&Array.isArray(x.m)):[]}catch{return[]}};
+const ghiSo=a=>{try{localStorage.setItem('vayla-so',JSON.stringify(a));return true}catch{return false}};
+const tongSo=()=>{const a=docSo(),ban=a.filter(x=>!x.h),mon=new Map();
+ for(const x of ban)for(const [k,n,s] of x.m){const c=mon.get(k)||[0,0];mon.set(k,[c[0]+n,c[1]+s])}
+ const d=[...new Set(a.map(x=>ngay(x.t)))];
+ return{a,ban,mon:[...mon].sort((x,y)=>y[1][0]-x[1][0]),tien:ban.reduce((s,x)=>s+x.s,0),d,nhan:d.length>1?`${d[0]} đến ${d[d.length-1]}`:d[0]||ngay(Date.now())}};
+const veSo=()=>{const o=tongSo(),cu=o.d.some(x=>x!==ngay(Date.now()));
+ $('songay').textContent=`Ngày ${o.nhan}.`+(cu?' Sổ còn đơn của ngày trước. Chốt xong thì bấm Xoá sổ để bắt đầu ngày mới.':'');
+ $('sotien').textContent=tien(o.tien);$('sodon').textContent=o.ban.length;
+ $('somon').innerHTML=o.mon.map(([k,[n,s]])=>`<li><span>${n} x ${esc(k)}</span><b>${tien(s)}</b></li>`).join('')||'<li>Chưa bán đơn nào.</li>';
+ $('sods').innerHTML=o.a.map((x,i)=>`<li${x.h?' class="huy"':''}><span><b>${o.d.length>1?ngay(x.t).slice(0,5)+' ':''}${gio(x.t)} · ${tien(x.s)}</b>${x.m.map(([k,n,,g])=>`<small>${n} x ${esc(k)}${g?.length?' ('+esc(g.join('; '))+')':''}</small>`).join('')}${x.g?`<small>Ghi chú: ${esc(x.g)}</small>`:''}</span><button data-i="${i}" data-t="${x.t}" aria-label="${x.h?'Khôi phục':'Huỷ'} đơn ${gio(x.t)}">${x.h?'Khôi phục':'Huỷ'}</button></li>`).reverse().join('')||'<li>Đơn sẽ hiện ở đây sau khi bấm Sao chép và lưu sổ.</li>';
+ $('chepso').disabled=!o.a.length;$('xoaso').hidden=!o.a.length;$('laiso').hidden=!!o.a.length||!docSo('vayla-so-cu').length;
+ thoiXoa();$('sobao').textContent='';$('chepsotxt').hidden=true};
+let hen=0;const thoiXoa=()=>{clearTimeout(hen);$('xoaso').classList.remove('chac');$('xoaso').textContent='Xoá sổ, bắt đầu ngày mới'};
+$('moso').addEventListener('click',()=>{$('so').hidden=false;veSo()});
+$('dongso').addEventListener('click',()=>{$('so').hidden=true;$('menu').scrollIntoView()});
+$('sods').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=docSo(),x=a[+b.dataset.i];
+ if(x&&x.t==b.dataset.t){x.h=!x.h;ghiSo(a)}veSo()});
+$('xoaso').addEventListener('click',()=>{const b=$('xoaso');
+ if(!b.classList.contains('chac')){b.classList.add('chac');b.textContent='Bấm lần nữa để xoá hết';hen=setTimeout(thoiXoa,5000);return}
+ let ok=false;try{localStorage.setItem('vayla-so-cu',JSON.stringify(docSo()));ok=ghiSo([])}catch{}
+ veSo();$('sobao').textContent=ok?'Đã xoá sổ. Sẵn sàng cho ngày mới.':'Chưa xoá được sổ, hãy thử lại.'});
+$('laiso').addEventListener('click',()=>{if(!docSo().length)ghiSo(docSo('vayla-so-cu'));veSo()});
+$('chepso').addEventListener('click',async()=>{const o=tongSo(),ke='--------------------',c=['CHỐT SỔ VẬY LÀ...','Ngày '+o.nhan,ke,...o.mon.map(([k,[n,s]])=>`${n} x ${k}: ${tien(s)}`),ke,'Số đơn: '+o.ban.length,'DOANH THU: '+tien(o.tien)].join('\n');
+ try{await navigator.clipboard.writeText(c);$('sobao').textContent='Đã sao chép tổng kết.'}
+ catch{$('chepsotxt').hidden=false;$('chepsotxt').value=c;$('chepsotxt').select();$('sobao').textContent='Chọn và sao chép nội dung bên dưới.'}});
+addEventListener('storage',()=>{if(!$('so').hidden)veSo()});
+
+$('gui').addEventListener('click',async()=>{const o=tinh();if(!o.so)return;const c=chu(),a=docSo();
+ a.push({t:Date.now(),m:o.ds.map(([k,n])=>[k,n,tienMon(k),dongGhi(k)]),g:st.n.trim(),s:o.tong});
+ const luu=ghiSo(a);if(luu){st={q:{},g:{},c:{},n:''};doi();if(!$('so').hidden)veSo()}
+ const bao=luu?`Đã lưu đơn ${tien(o.tong)} vào sổ. Sẵn sàng cho khách tiếp theo.`:'CHƯA LƯU được vào sổ, trình duyệt này không cho lưu.';$('bao').textContent=bao;
+ try{await navigator.clipboard.writeText(c);$('bao').textContent=bao+' Đơn đã được sao chép.'}
+ catch{$('chep').value=c;$('chep').style.display='block';$('chep').select();$('bao').textContent=bao+' Máy không tự sao chép được, hãy chọn nội dung bên dưới.'}});
+try{nap(JSON.parse(localStorage.getItem('vayla-don')))}catch{}
+ve();
+// Logo nhỏ trên thanh menu chỉ hiện khi logo lớn đã cuộn khuất
+const xemLogo=new IntersectionObserver(e=>document.querySelector('header').classList.toggle('an',e[e.length-1].isIntersecting),{rootMargin:'-72px 0px 0px 0px'});
+xemLogo.observe(document.querySelector('.chu h1 img'));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>st);hot?.ready?.(d=>{if(d?.q){nap(d);ve()}});
+}
+</script></body></html>
