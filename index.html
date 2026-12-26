@@ -2,7 +2,7 @@
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vậy Là... Tea & Fast Food</title>
-<meta name="claude:search" content="Website quán Vậy Là... Tea & Fast Food: thực đơn trà trái cây đồng giá 29k và đồ ăn vặt gồm cá viên chiên, xiên chiên, bánh tráng. Khách chọn món, ghi chú riêng từng món, chọn vị sốt, xem tổng tiền, bấm Order để hiện bill cho quán làm món; sổ bán trong ngày lưu trên máy của người dùng, có nút xoá để mở sổ mới. Nền nâu và kem, hoạ tiết ca-rô, ảnh ly trà và món ăn lớn. Snack shop website, menu, order builder.">
+<meta name="claude:search" content="Website quán Vậy Là... Tea & Fast Food: thực đơn trà trái cây đồng giá 29k và đồ ăn vặt gồm cá viên chiên, xiên chiên, bánh tráng. Khách chọn món, ghi chú riêng từng món, chọn vị sốt, xem tổng tiền, bấm Order để hiện bill cho quán làm món, đánh dấu đơn đã làm và đã thu tiền; sổ bán trong ngày lưu trên máy của người dùng, có nút xoá để mở sổ mới. Nền nâu và kem, hoạ tiết ca-rô, ảnh ly trà và món ăn lớn. Snack shop website, menu, order builder.">
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--kem:#fdf4e5;--nau:#511c04;--trung:#ffc53d;--vien:#d9bfa3}
@@ -121,7 +121,12 @@ dt{font-weight:700;color:var(--trung)}dd{margin:4px 0 0;font-size:18px;overflow-
 #giay .loi{margin-top:12px;padding:8px 12px;border-radius:8px;background:#a3180d;color:#fff;font-weight:700}
 #giay .tong{margin:16px 0 0;padding-top:14px;border-top:2px dashed var(--nau)}
 #dongbill{flex:none;width:100%;min-height:56px;font-size:18px}
-.sonut{display:flex;flex:none;gap:8px}
+.sonut{display:flex;flex-wrap:wrap;gap:8px}
+#sods li{display:block}#sods .sonut{margin-top:8px}#sods li button{padding:6px 12px}
+#sods .chua,#bill .chua{background:#fff;border:2px solid #a3180d;color:#a3180d}
+#sods .roi,#bill .roi{background:#1f6b3a;border:2px solid #1f6b3a;color:#fff}
+#ttbill{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}#ttbill .nut{min-height:56px;padding:8px}
+#moso{position:relative}#cho{position:absolute;top:-4px;right:-6px;min-width:24px;padding:0 6px;border-radius:99px;background:#c8281c;color:#fff;font-size:14px;font-weight:700;line-height:24px;text-align:center}
 footer{padding:22px 0 26px;font-size:14px}
 @media(max-width:1000px){.nhom ul{grid-template-columns:minmax(0,1fr)}.cot{grid-template-columns:minmax(0,1fr) 300px;gap:20px}}
 @media(max-width:760px){
@@ -135,11 +140,11 @@ body{padding-bottom:72px}
 .mo img{width:min(100%,320px);margin:auto}
 header .w{gap:6px}header img{height:50px}nav{gap:0}nav a{padding:12px 7px;font-size:15px}
 }
-@media(max-width:480px){.gc::placeholder{font-size:14px}.chon div{gap:6px}#an .chon div span{flex:0 0 100%}.chon button{padding:6px 10px;font-size:14px}}
+@media(max-width:480px){#sods .sonut{gap:6px}#sods li button{padding:6px 8px;font-size:14px}.gc::placeholder{font-size:14px}.chon div{gap:6px}#an .chon div span{flex:0 0 100%}.chon button{padding:6px 10px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style></head><body>
 <header><div class="w"><a href="#dau" aria-label="Vậy Là..., về đầu trang"><img src="logo-kem.png" alt="Vậy Là... Tea & Fast Food" width="498" height="366"></a>
-<nav aria-label="Trang"><a href="#tra">Trà</a><a href="#an">Ăn vặt</a><a href="#ghe" id="navghe" hidden>Ghé quán</a><a href="#so" id="moso" aria-label="Sổ doanh thu" title="Sổ doanh thu">💰</a></nav></div></header>
+<nav aria-label="Trang"><a href="#tra">Trà</a><a href="#an">Ăn vặt</a><a href="#ghe" id="navghe" hidden>Ghé quán</a><a href="#so" id="moso" aria-label="Sổ doanh thu" title="Sổ doanh thu">💰<span id="cho" hidden></span></a></nav></div></header>
 <main>
 <section class="dau" id="dau"><div class="w"><div class="chu">
 <h1><img src="logo-lon.webp" alt="Vậy Là... Tea & Fast Food" width="1008" height="738"></h1>
@@ -163,15 +168,15 @@ header .w{gap:6px}header img{height:50px}nav{gap:0}nav a{padding:12px 7px;font-s
 <section id="so" hidden><div class="w">
 <div class="sodau"><h2>Chốt caaa</h2><button class="nut" id="dongso">Đóng sổ</button></div>
 <p id="songay"></p>
-<div class="soto"><div>Doanh thu<b id="sotien">0đ</b></div><div>Số đơn<b id="sodon">0</b></div></div>
-<div class="socot"><div><h3>Đã bán</h3><ul id="somon"></ul>
+<div class="soto"><div>Doanh thu<b id="sotien">0đ</b></div><div>Chưa thu tiền<b id="sono">0đ</b></div><div>Số đơn<b id="sodon">0</b></div></div>
+<div class="socot"><div id="sods"></div>
+<div><h3>Đã bán</h3><ul id="somon"></ul>
 <button class="nut" id="chepso">Sao chép tổng kết</button><p id="sobao" role="status"></p>
-<textarea id="chepsotxt" rows="9" readonly aria-label="Nội dung tổng kết" hidden></textarea></div>
-<div><h3>Từng đơn</h3><ul id="sods"></ul></div></div>
+<textarea id="chepsotxt" rows="9" readonly aria-label="Nội dung tổng kết" hidden></textarea></div></div>
 <div class="soxoa"><button id="xoaso">Xoá sổ, bắt đầu ngày mới</button><button id="laiso" hidden>Lấy lại sổ vừa xoá</button></div>
 </div></section>
 </main>
-<dialog id="bill" aria-labelledby="tenbill"><div id="giay"></div><button class="nut" id="dongbill">Xong, đóng bill</button></dialog>
+<dialog id="bill" aria-labelledby="tenbill"><div id="giay"></div><div id="ttbill"></div><button class="nut" id="dongbill">Đóng bill</button></dialog>
 <div class="caro"></div>
 <footer><div class="w">Vậy Là... Tea & Fast Food</div></footer>
 <div id="thanh"><span id="tt2"></span><a class="nut" href="#don">Xem đơn</a></div>
@@ -253,34 +258,42 @@ $('mes').addEventListener('click',()=>{navigator.clipboard?.writeText(chu()).cat
 /* ---- Sổ bán: lưu trong trình duyệt của máy đang bấm, máy khác không thấy ---- */
 const hai=x=>String(x).padStart(2,'0'),ngay=ms=>{const d=new Date(ms);return`${hai(d.getDate())}/${hai(d.getMonth()+1)}/${d.getFullYear()}`},gio=ms=>{const d=new Date(ms);return`${hai(d.getHours())}:${hai(d.getMinutes())}`};
 const docSo=(k='vayla-so')=>{try{const a=JSON.parse(localStorage.getItem(k));return Array.isArray(a)?a.filter(x=>x&&Array.isArray(x.m)):[]}catch{return[]}};
-const ghiSo=a=>{try{localStorage.setItem('vayla-so',JSON.stringify(a));return true}catch{return false}};
+const ghiSo=a=>{try{localStorage.setItem('vayla-so',JSON.stringify(a));veCho();return true}catch{return false}};
+// Mỗi đơn có l (đã làm) và p (đã thu tiền); đủ cả hai mới tính là xong
+const conCho=x=>!x.h&&!(x.l&&x.p);
+const veCho=()=>{const n=docSo().filter(conCho).length;$('cho').hidden=!n;$('cho').textContent=n;$('moso').setAttribute('aria-label','Sổ doanh thu'+(n?`, ${n} đơn chưa xong`:''))};
+const nutTT=(x,lop='')=>[['l','làm'],['p','thu tiền']].map(([k,c])=>`<button class="${lop}${x[k]?'roi':'chua'}" data-t="${x.t}" data-k="${k}">${x[k]?'✓ Đã':'Chưa'} ${c}</button>`).join('');
+const doiTT=b=>{const a=docSo(),x=a.find(x=>x.t==b.dataset.t);if(x){x[b.dataset.k]=!x[b.dataset.k];ghiSo(a)}return x};
 const tongSo=()=>{const a=docSo(),ban=a.filter(x=>!x.h),mon=new Map();
  for(const x of ban)for(const [k,n,s] of x.m){const c=mon.get(k)||[0,0];mon.set(k,[c[0]+n,c[1]+s])}
  const d=[...new Set(a.map(x=>ngay(x.t)))];
- return{a,ban,mon:[...mon].sort((x,y)=>y[1][0]-x[1][0]),tien:ban.reduce((s,x)=>s+x.s,0),d,nhan:d.length>1?`${d[0]} đến ${d[d.length-1]}`:d[0]||ngay(Date.now())}};
+ return{a,ban,mon:[...mon].sort((x,y)=>y[1][0]-x[1][0]),tien:ban.reduce((s,x)=>s+x.s,0),no:ban.reduce((s,x)=>s+(x.p?0:x.s),0),d,nhan:d.length>1?`${d[0]} đến ${d[d.length-1]}`:d[0]||ngay(Date.now())}};
 const veSo=()=>{const o=tongSo(),cu=o.d.some(x=>x!==ngay(Date.now()));
  $('songay').textContent=`Ngày ${o.nhan}.`+(cu?' Sổ còn đơn của ngày trước. Chốt xong thì bấm Xoá sổ để bắt đầu ngày mới.':'');
- $('sotien').textContent=tien(o.tien);$('sodon').textContent=o.ban.length;
+ $('sotien').textContent=tien(o.tien);$('sodon').textContent=o.ban.length;$('sono').textContent=tien(o.no);
  $('somon').innerHTML=o.mon.map(([k,[n,s]])=>`<li><span>${n} x ${esc(k)}</span><b>${tien(s)}</b></li>`).join('')||'<li>Chưa bán đơn nào.</li>';
- $('sods').innerHTML=o.a.map((x,i)=>`<li${x.h?' class="huy"':''}><span><b>${o.d.length>1?ngay(x.t).slice(0,5)+' ':''}${gio(x.t)} · ${tien(x.s)}</b>${x.m.map(([k,n,,g])=>`<small>${n} x ${esc(k)}${g?.length?' ('+esc(g.join('; '))+')':''}</small>`).join('')}${x.g?`<small>Ghi chú: ${esc(x.g)}</small>`:''}</span><div class="sonut"><button data-i="${i}" data-t="${x.t}" data-b="1" aria-label="Xem bill đơn ${gio(x.t)}">Bill</button><button data-i="${i}" data-t="${x.t}" aria-label="${x.h?'Khôi phục':'Huỷ'} đơn ${gio(x.t)}">${x.h?'Khôi phục':'Huỷ'}</button></div></li>`).reverse().join('')||'<li>Đơn sẽ hiện ở đây sau khi bấm Order.</li>';
+ const hang=(x,i)=>`<li${x.h?' class="huy"':''}><span><b>Đơn ${i+1} · ${o.d.length>1?ngay(x.t).slice(0,5)+' ':''}${gio(x.t)} · ${tien(x.s)}</b>${x.m.map(([k,n,,g])=>`<small>${n} x ${esc(k)}${g?.length?' ('+esc(g.join('; '))+')':''}</small>`).join('')}${x.g?`<small>Ghi chú: ${esc(x.g)}</small>`:''}</span><div class="sonut">${x.h?'':nutTT(x)}<button data-i="${i}" data-t="${x.t}" data-b="1" aria-label="Xem bill đơn ${i+1}">Bill</button><button data-i="${i}" data-t="${x.t}" aria-label="${x.h?'Khôi phục':'Huỷ'} đơn ${i+1}">${x.h?'Khôi phục':'Huỷ'}</button></div></li>`;
+ const tat=o.a.map((x,i)=>[x,i]),cho=tat.filter(([x])=>conCho(x)),xong=tat.filter(([x])=>!conCho(x)).reverse();
+ $('sods').innerHTML=`<h3>Chưa xong (${cho.length})</h3><ul>${cho.map(y=>hang(...y)).join('')||`<li>${o.a.length?'Không còn đơn nào phải làm hay thu tiền.':'Đơn sẽ hiện ở đây sau khi bấm Order.'}</li>`}</ul>`+(xong.length?`<h3>Đã xong</h3><ul>${xong.map(y=>hang(...y)).join('')}</ul>`:'');
  $('chepso').disabled=!o.a.length;$('xoaso').hidden=!o.a.length;$('laiso').hidden=!!o.a.length||!docSo('vayla-so-cu').length;
  thoiXoa();$('sobao').textContent='';$('chepsotxt').hidden=true};
 let hen=0;const thoiXoa=()=>{clearTimeout(hen);$('xoaso').classList.remove('chac');$('xoaso').textContent='Xoá sổ, bắt đầu ngày mới'};
 let choCu=0; // chỗ đang đứng trước khi mở sổ, đóng sổ thì về lại đó
 $('moso').addEventListener('click',()=>{if($('so').hidden)choCu=scrollY;$('so').hidden=false;veSo()});
 $('dongso').addEventListener('click',()=>{$('so').hidden=true;scrollTo({top:choCu,behavior:'instant'})});
-$('sods').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=docSo(),x=a[+b.dataset.i];
+$('sods').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k){doiTT(b);veSo();$('sods').querySelector(`[data-t="${b.dataset.t}"][data-k="${b.dataset.k}"]`)?.focus({preventScroll:true});return}
+ const a=docSo(),x=a[+b.dataset.i];
  if(x&&x.t==b.dataset.t&&b.dataset.b)return hienBill(x,+b.dataset.i+1,x.h?'Đơn này đã huỷ.':'');
  if(x&&x.t==b.dataset.t){x.h=!x.h;ghiSo(a)}veSo()});
 $('xoaso').addEventListener('click',()=>{const b=$('xoaso');
- if(!b.classList.contains('chac')){b.classList.add('chac');b.textContent='Bấm lần nữa để xoá hết';hen=setTimeout(thoiXoa,5000);return}
+ if(!b.classList.contains('chac')){b.classList.add('chac');const n=docSo().filter(conCho).length;b.textContent=(n?`Còn ${n} đơn chưa xong. `:'')+'Bấm lần nữa để xoá hết';hen=setTimeout(thoiXoa,5000);return}
  let ok=false;try{localStorage.setItem('vayla-so-cu',JSON.stringify(docSo()));ok=ghiSo([])}catch{}
  veSo();$('sobao').textContent=ok?'Đã xoá sổ. Sẵn sàng cho ngày mới.':'Chưa xoá được sổ, hãy thử lại.'});
 $('laiso').addEventListener('click',()=>{if(!docSo().length)ghiSo(docSo('vayla-so-cu'));veSo()});
-$('chepso').addEventListener('click',async()=>{const o=tongSo(),ke='--------------------',c=['CHỐT SỔ VẬY LÀ...','Ngày '+o.nhan,ke,...o.mon.map(([k,[n,s]])=>`${n} x ${k}: ${tien(s)}`),ke,'Số đơn: '+o.ban.length,'DOANH THU: '+tien(o.tien)].join('\n');
+$('chepso').addEventListener('click',async()=>{const o=tongSo(),ke='--------------------',c=['CHỐT SỔ VẬY LÀ...','Ngày '+o.nhan,ke,...o.mon.map(([k,[n,s]])=>`${n} x ${k}: ${tien(s)}`),ke,'Số đơn: '+o.ban.length,'DOANH THU: '+tien(o.tien),...(o.no?['Trong đó chưa thu: '+tien(o.no)]:[])].join('\n');
  try{await navigator.clipboard.writeText(c);$('sobao').textContent='Đã sao chép tổng kết.'}
  catch{$('chepsotxt').hidden=false;$('chepsotxt').value=c;$('chepsotxt').select();$('sobao').textContent='Chọn và sao chép nội dung bên dưới.'}});
-addEventListener('storage',()=>{if(!$('so').hidden)veSo()});
+addEventListener('storage',()=>{veCho();if(!$('so').hidden)veSo()});
 
 /* ---- Bill hiện ra sau khi bấm Order, x là một đơn trong sổ ---- */
 const hienBill=(x,so,loi)=>{const nhom=MENU.map(g=>[g.ten,x.m.filter(([k])=>g.mon.some(m=>[].concat(m)[0]==k))]);
@@ -289,7 +302,10 @@ const hienBill=(x,so,loi)=>{const nhom=MENU.map(g=>[g.ten,x.m.filter(([k])=>g.mo
   nhom.filter(([,m])=>m.length).map(([ten,m])=>`<h3>${esc(ten)}</h3><ul>${m.map(([k,n,,g])=>`<li><b>${+n}x</b><div>${esc(k)}${(g||[]).map(y=>`<mark>${esc(y)}</mark>`).join('')}</div></li>`).join('')}</ul>`).join('')+
   (x.g?`<h3>Ghi chú cả đơn</h3><mark>${esc(x.g)}</mark>`:'')+
   `<div class="tong"><span>${x.m.reduce((a,[,n])=>a+n,0)} món</span><output>${tien(x.s)}</output></div>`;
+ $('ttbill').hidden=!!loi;$('ttbill').innerHTML=nutTT(x,'nut ');
  if(!$('bill').open)$('bill').showModal();$('giay').scrollTop=0};
+$('ttbill').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=doiTT(b);if(!x)return;
+ $('ttbill').innerHTML=nutTT(x,'nut ');$('ttbill').querySelector(`[data-k="${b.dataset.k}"]`).focus();if(!$('so').hidden)veSo()});
 $('dongbill').addEventListener('click',()=>$('bill').close());
 
 $('gui').addEventListener('click',async()=>{const o=tinh();if(!o.so)return;const c=chu(),a=docSo();
@@ -299,7 +315,7 @@ $('gui').addEventListener('click',async()=>{const o=tinh();if(!o.so)return;const
  try{await navigator.clipboard.writeText(c);$('bao').textContent=bao+' Đơn đã được sao chép.'}
  catch{$('chep').value=c;$('chep').style.display='block';$('chep').select();$('bao').textContent=bao+' Máy không tự sao chép được, hãy chọn nội dung bên dưới.'}});
 try{nap(JSON.parse(localStorage.getItem('vayla-don')))}catch{}
-ve();
+ve();veCho();
 // Logo nhỏ trên thanh menu chỉ hiện khi logo lớn đã cuộn khuất
 const xemLogo=new IntersectionObserver(e=>document.querySelector('header').classList.toggle('an',e[e.length-1].isIntersecting),{rootMargin:'-72px 0px 0px 0px'});
 xemLogo.observe(document.querySelector('.chu h1 img'));
