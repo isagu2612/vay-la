@@ -1,6 +1,6 @@
 # Vậy Là... nhận đơn qua mã QR
 
-- `/` trang khách: xem menu, đặt món, theo dõi đơn, gọi thêm.
+- `/` trang khách: xem menu, đặt món, theo dõi đơn. Mỗi lần bấm Order là một đơn riêng.
 - `/quan` trang quán: nhân viên xử lý đơn; chủ quán xem thêm Doanh thu và Cài đặt.
 - Sửa menu, giá, địa chỉ quán: `public/menu.js`, phần CHỦ QUÁN SỬA Ở ĐÂY.
 
@@ -10,7 +10,7 @@
 2. **Đặt mã cài đặt:** Workers & Pages, chọn `vay-la`, Settings, Variables and Secrets, thêm một **Secret** tên `MA_CAI_DAT`, giá trị là một chuỗi dài tự nghĩ. Không gửi mã này cho ai, không ghi vào kho code.
 3. **Đưa code lên.** Lệnh deploy là `npx wrangler deploy`.
 4. **Tạo tài khoản chủ quán ngay:** mở `/quan`, nhập mã cài đặt, đặt tên và mật khẩu. Làm một lần, sau đó mã cài đặt hết tác dụng.
-5. Trong Cài đặt: thêm nhân viên, in mã QR dán ở bàn.
+5. Trong Cài đặt: thêm nhân viên, in mã QR dán ở từng bàn, mã không ghi số bàn thì dán ở xe nước. Số bàn chỉnh ở `SO_BAN` trong `public/menu.js`.
 
 ## Chạy thử trên máy
 

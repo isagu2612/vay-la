@@ -14,7 +14,13 @@ export const MENU = [
  {ten:'Bánh tráng', gia:20, mon:['Bánh tráng chấm','Bánh tráng trộn']},
 ];
 export const SOT = [['Sốt truyền thống',0],['Sốt mắm',5]]; // phụ thu (nghìn đồng) tính cho mỗi phần cá viên
+export const SO_BAN = 10; // số bàn của quán, đổi số này thì mã QR và ô chọn bàn tự đổi theo
 /* ================================= */
+
+// Chỗ của đơn: 1, 2, 3... là số bàn, 0 là mang đi (mã QR ở xe nước), đơn mang đi chỉ ghi số đơn
+export const CHO = [...Array.from({length: SO_BAN}, (_, i) => i + 1), 0];
+export const tenCho = b => b === 0 ? 'Mang đi' : b ? `Bàn ${b}` : '';
+export const tenDon = d => `Đơn ${d.so}${d.ban ? ' - ' + tenCho(d.ban) : ''}`;
 
 // Tra theo tên món
 export const MON = {};

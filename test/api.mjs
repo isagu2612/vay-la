@@ -7,7 +7,7 @@ const goi = async (d, b, c = '', h = {}) => {
  return {ma: r.status, x: await r.json(), c: r.headers.get('set-cookie')?.split(';')[0], ck: r.headers.get('set-cookie')};
 };
 const K = s => s.repeat(64).slice(0, 64), id = () => crypto.randomUUID();
-const don = (mon, h = {}) => ({ma: id(), g: '', mon, ...h});
+const don = (mon, h = {}) => ({ma: id(), ban: 1, g: '', mon, ...h});
 
 // Cài đặt và đăng nhập
 ok((await goi('/api/toi')).x, {toi: null, moi: true});
@@ -31,20 +31,20 @@ ok((await goi('/api/don', d1)).x.id, a.x.id);
 const song = await Promise.all([1, 2, 3, 4].map(() => goi('/api/don', don([{k: 'Xúc xích', n: 1}]))));
 ok(song.map(x => x.x.so).sort(), [2, 3, 4, 5], 'đặt cùng lúc không trùng số');
 for (const m of [[], [{k: 'Món lạ', n: 1}], [{k: 'Trà dâu', n: 0}], [{k: 'Trà dâu', n: 1.5}], [{k: 'Trà dâu', n: -3}], [{k: 'toString', n: 1}], [{k: 'Trà dâu', n: 1}, {k: 'Trà dâu', n: 1}]]) ok((await goi('/api/don', don(m))).ma, 400, JSON.stringify(m));
-ok((await goi('/api/don/' + id())).ma, 404);
-for (const k of ['ip', 'lan', 'dau', 'v']) assert.ok(!(k in a.x), k);
+ok((await goi('/api/don/' + id())).ma, 404); ok(a.x.ban, 1);
+for (const ban of [undefined, null, '1', -1, 11, 1.5]) ok((await goi('/api/don', don([{k: 'Trà dâu', n: 1}], {ban}))).ma, 400, 'bàn ' + ban);
+for (const k of ['ip', 'dau', 'v']) assert.ok(!(k in a.x), k);
 
 // Nhân viên làm việc
 const xem = async i => (await goi('/api/quan/don/' + i, null, nv)).x, I = a.x.id;
 const bam = async (viec, h = {}, c = nv) => goi(`/api/quan/don/${I}/${viec}`, {v: (await xem(I)).v, ...h}, c);
 const ds = (await goi('/api/quan/don', null, nv)).x; ok(ds.don.length, 5); ok((await goi('/api/quan/don?v=' + ds.v, null, nv)).x, {v: ds.v}, 'không có gì mới thì trả gọn');
-ok((await bam('nhan')).ma, 404, 'không còn bước nhận đơn'); ok((await xem(I)).goi, 1); ok((await bam('lam')).x.l, 1); ok((await xem(I)).goi, 1);
+ok((await bam('nhan')).ma, 404, 'không còn bước nhận đơn'); ok((await bam('lam')).x.l, 1);
 
-// Khách gọi thêm vào đơn đã làm
-const lan = id(), them = {lan, mon: [{k: 'Trà dâu', n: 1, g: 'ngọt'}, {k: 'Trà kiwi nho xanh', n: 1}]};
-let t = await goi(`/api/don/${d1.ma}/them`, them); ok([t.x.s, t.x.l], [151, 0]); ok((await xem(I)).goi, 2, 'gọi thêm thì chuông kêu');
-t = await goi(`/api/don/${d1.ma}/them`, them); ok(t.x.s, 151, 'gửi lại không cộng thêm');
-let q = await xem(I); ok(q.lm, {'Trà dâu': 2, 'Cá viên phần 30k': 1}); ok(q.tr, q.lm); ok(q.mon[0].c.length, 3);
+// Cùng bàn đặt lần nữa là đơn khác; nhân viên thêm món vào đơn đã làm thì đơn mở lại
+ok((await goi(`/api/don/${d1.ma}/them`, {lan: id(), mon: [{k: 'Trà dâu', n: 1}]})).ma, 404, 'khách không sửa được đơn cũ');
+let t = await bam('sua', {mon: [{k: 'Trà dâu', n: 3}, {k: 'Cá viên phần 30k', n: 1, c: [['Sốt mắm']]}, {k: 'Trà kiwi nho xanh', n: 1}]}); ok([t.x.s, t.x.l], [151, 0]);
+let q = await xem(I); ok(q.lm, {'Trà dâu': 2, 'Cá viên phần 30k': 1}); ok(q.tr, q.lm);
 
 // Hai người bấm cùng lúc: chỉ một người được
 const v = (await xem(I)).v, hai = await Promise.all([1, 2].map(() => goi(`/api/quan/don/${I}/lam`, {v}, nv))); ok(hai.map(x => x.ma).sort(), [200, 409]);
@@ -53,6 +53,7 @@ const v = (await xem(I)).v, hai = await Promise.all([1, 2].map(() => goi(`/api/q
 const it = [{k: 'Trà dâu', n: 1}];
 ok((await bam('sua', {mon: it})).ma, 400); t = await bam('sua', {mon: it, ly: 'khách đổi ý'}); ok(t.x.s, 29);
 ok((await bam('sua', {mon: [{k: 'Trà dâu', n: 2}]})).x.s, 58, 'thêm món không cần lý do');
+ok((await xem(I)).ban, 1, 'sửa món thì giữ bàn cũ'); ok((await bam('sua', {mon: [{k: 'Trà dâu', n: 2}], ban: 0})).x.ban, 0, 'đổi bàn được'); ok((await bam('sua', {mon: [{k: 'Trà dâu', n: 2}], ban: 99})).ma, 400);
 ok((await bam('huy')).ma, 400); ok((await bam('huy', {ly: 'khách bỏ đi'})).x.h, 1); ok((await bam('lam')).ma, 400);
 ok((await bam('khoiphuc')).ma, 403, 'nhân viên không khôi phục được'); ok((await bam('khoiphuc', {}, chu)).x.h, 0);
 ok((await goi(`/api/don/${d1.ma}`)).x.s, 58); ok((await bam('thu', {loai: 'tm'})).ma, 404, 'không còn nút thu tiền');
@@ -63,7 +64,7 @@ ok(n.nhatky.filter(x => x.canh).map(x => x.viec).sort(), ['Bớt món', 'Huỷ �
 ok((await goi("/api/chu/ngay?d=2020-01-01'--", null, chu)).ma, 400);
 
 // Tạm ngưng nhận đơn
-ok((await goi('/api/quan/mo', {mo: false}, nv)).ma, 403, 'nhân viên không ngưng nhận đơn được'); await goi('/api/quan/mo', {mo: false}, chu); ok((await goi('/api/don', don(it))).ma, 403); ok((await goi('/api/quan/don', don(it), nv)).x.goi, 0, 'quán vẫn nhập đơn được');
+ok((await goi('/api/quan/mo', {mo: false}, nv)).ma, 403, 'nhân viên không ngưng nhận đơn được'); await goi('/api/quan/mo', {mo: false}, chu); ok((await goi('/api/don', don(it))).ma, 403); ok((await goi('/api/quan/don', don(it), nv)).x.nguon, 'quan', 'quán vẫn nhập đơn được');
 await goi('/api/quan/mo', {mo: true}, chu);
 let chan = 0; for (let i = 0; i < 32; i++) chan += (await goi('/api/don', don(it))).ma === 429; assert.ok(chan > 0, 'phải chặn đặt dồn dập');
 

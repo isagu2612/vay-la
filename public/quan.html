@@ -21,8 +21,8 @@
 <section id="t-cai" hidden><h2>Cài đặt</h2><div class="cotcai">
 <div><h3>Nhân viên</h3><ul id="nguoi"></ul>
 <form id="themnv"><label class="o">Tên đăng nhập mới<input id="nvten" maxlength="30" autocomplete="off" autocapitalize="none" required></label><label class="o">Mật khẩu, ít nhất 8 ký tự<input id="nvmk" type="password" autocomplete="new-password" minlength="8" required></label><button class="nut">Thêm nhân viên</button><p class="bao" role="status"></p></form></div>
-<div><h3>Mã QR cho khách đặt món</h3><div id="poster"><img src="logo-lon.webp" alt="Vậy Là..." width="1008" height="738"><b>Quét mã để đặt món</b><div class="qr" id="qrweb"></div><small id="diachi"></small></div><button class="nut" id="in">In mã QR</button></div>
-</div></section>
+</div>
+<div id="maqr"><h3>Mã QR cho khách đặt món</h3><p>Mỗi bàn một mã. Mã cuối cùng không ghi số bàn, để dán ở xe nước cho khách mua mang đi. In ra khổ A4, mỗi tờ 4 mã. Các mã này mở trang <b id="diachi"></b>.</p><button class="nut" id="in">In tất cả mã QR</button><div id="poster"></div></div></section>
 </main>
 <dialog id="hoi" aria-labelledby="hoiten"><form method="dialog" class="giay"><h2 id="hoiten"></h2><p id="hoichu"></p><label class="o" id="hoio"><span id="hoinhan"></span><input id="hoinhap" maxlength="200" autocomplete="off"></label><p class="bao" id="hoibao" role="alert"></p></form><div class="hai" id="hoinut"></div></dialog>
 <p id="loinhan" role="alert" hidden></p>

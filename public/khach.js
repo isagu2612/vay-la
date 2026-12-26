@@ -1,9 +1,12 @@
 // Trang khách đặt món. Nhân viên cũng dùng trang này để nhập hộ (/?ho=1) hoặc sửa đơn (/?sua=số).
-import {QUAN, MENU, MON, coMon, chonCua, tienMon, dongGhi, phuThu, hoa, tien} from './menu.js';
+import {CHO, tenCho, tenDon, QUAN, MENU, MON, coMon, chonCua, tienMon, dongGhi, phuThu, hoa, tien} from './menu.js';
 import {$, esc, gio, goi, monBill, LoiMang} from './chung.js';
 
 const q = new URLSearchParams(location.search), suaId = /^\d+$/.test(q.get('sua') || '') ? q.get('sua') : '', quan = !!suaId || q.has('ho');
 const nho = (k, v) => { if (quan) return null; try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch {} return null; };
+// Mã QR ở mỗi bàn mở /?ban=số bàn, mã ở xe nước mở thẳng trang chủ (mang đi). Nhân viên nhập hộ thì tự chọn bàn.
+const banQR = +q.get('ban');
+let ban = quan ? null : CHO.includes(banQR) ? banQR : 0;
 
 /* ---- Vẽ menu ---- */
 const dong = m => { const t = esc(m.ten);
@@ -15,14 +18,14 @@ $('tt').innerHTML = coTT.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</
 
 /* ---- Giỏ ---- */
 const trong = () => ({q: {}, g: {}, c: {}, n: ''});
-let st = trong(), dangGui = false, sua = null, cuaToi = null, donMoi = false;
+let st = trong(), dangGui = false, sua = null, cuaToi = null;
 // ma: dấu riêng của lần gửi này, để mạng chập chờn gửi lại cũng không thành hai đơn
 const nap = d => { st = trong(); if (!d || typeof d !== 'object') return; st.n = String(d.n || '').slice(0, 500); if (d.ma) st.ma = d.ma;
  for (const k in d.q || {}) if (coMon(k) && d.q[k] > 0) { st.q[k] = Math.min(99, d.q[k] | 0); if (d.g?.[k]) st.g[k] = String(d.g[k]).slice(0, 300); if (Array.isArray(d.c?.[k])) st.c[k] = d.c[k].slice(0, st.q[k]); } };
 const mon = () => Object.entries(st.q).map(([k, n]) => { const x = {k, n, c: Array.from({length: n}, (_, i) => chonCua(k, st.c[k]?.[i])), g: (st.g[k] || '').trim()}; x.t = tienMon(x); return x; });
-const them = () => !quan && cuaToi?.themDuoc && !donMoi; // khách đã có đơn thì món mới gộp vào đơn đó
+const goiTen = d => d.ban ? tenCho(d.ban) : tenDon(d); // khách ngồi bàn chỉ thấy số bàn, mang đi thì cần số đơn để quán gọi
 
-const ve = () => { const ds = mon(), so = ds.reduce((a, x) => a + x.n, 0), tong = ds.reduce((a, x) => a + x.t, 0), g = them();
+const ve = () => { const ds = mon(), so = ds.reduce((a, x) => a + x.n, 0), tong = ds.reduce((a, x) => a + x.t, 0);
  document.querySelectorAll('.dem').forEach(e => { const n = st.q[e.dataset.m] || 0; e.classList.toggle('khong', !n); e.querySelector('output').textContent = n; });
  document.querySelectorAll('.chon').forEach(e => { const k = e.dataset.c, n = st.q[k] || 0, m = MON[k]; e.hidden = !n;
   if (+e.dataset.n !== n) { e.dataset.n = n;
@@ -32,10 +35,13 @@ const ve = () => { const ds = mon(), so = ds.reduce((a, x) => a + x.n, 0), tong 
  $('ds').innerHTML = so ? ds.map(x => `<li><span>${x.n} x ${esc(x.k)}${dongGhi(x).map(y => `<small>${esc(y)}</small>`).join('')}</span><b>${tien(x.t)}</b></li>`).join('') : '<li>Chưa có món nào.</li>';
  if ($('ghi').value !== st.n) $('ghi').value = st.n;
  $('tong').textContent = tien(tong); $('tt2').textContent = `${sua ? `Sửa Đơn ${sua.so} · ` : ''}${so} món · ${tien(tong)}`;
- $('tendon').textContent = sua ? `Đang sửa Đơn ${sua.so}` : quan ? 'Nhập đơn hộ khách' : g ? `Gọi thêm cho Đơn ${cuaToi.so}` : 'Đơn của bạn';
- $('guichu').textContent = dangGui ? 'Đang gửi...' : sua ? `Lưu Đơn ${sua.so}` : g ? `Gọi thêm vào Đơn ${cuaToi.so}` : 'Order';
+ $('tendon').textContent = sua ? `Đang sửa ${tenDon({...sua, ban})}` : quan ? tenCho(ban) || 'Nhập đơn hộ khách' : ban ? tenCho(ban) : 'Đơn của bạn';
+ $('chonban').hidden = !quan; for (const b of $('oban').children) b.setAttribute('aria-pressed', +b.dataset.b === ban);
+ $('guichu').textContent = dangGui ? 'Đang gửi...' : sua ? `Lưu Đơn ${sua.so}` : 'Order';
  $('oly').hidden = !suaId; $('gui').disabled = !so || dangGui || (!!suaId && !sua);
- $('xoa').textContent = quan ? 'Thôi, về trang quán' : g ? 'Đặt thành đơn mới' : 'Xoá đơn'; $('xoa').hidden = !so && !quan && !g; };
+ $('xoa').textContent = quan ? 'Thôi, về trang quán' : 'Xoá đơn'; $('xoa').hidden = !so && !quan; };
+$('oban').innerHTML = CHO.map(b => `<button type="button" data-b="${b}">${tenCho(b)}</button>`).join('');
+$('oban').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || dangGui) return; ban = +b.dataset.b; $('chonban').classList.remove('thieu'); doi(); });
 const doi = () => { delete st.ma; $('bao').textContent = ''; ve(); nho('vayla-don', st); };
 
 document.addEventListener('click', e => { const b = e.target.closest('.dem button'); if (!b || dangGui) return; const k = b.parentNode.dataset.m, n = Math.min(99, (st.q[k] || 0) + +b.dataset.d);
@@ -44,34 +50,34 @@ $('nhom').addEventListener('click', e => { const b = e.target.closest('.chon but
  st.c[k] = Array.from({length: st.q[k]}, (_, j) => { const c = chonCua(k, st.c[k]?.[j]); return j !== i ? c : MON[k].sot ? [o] : c.includes(o) ? c.filter(x => x !== o) : [...c, o]; }); doi(); });
 $('nhom').addEventListener('input', e => { const k = e.target.dataset.g; if (k) { st.g[k] = e.target.value; doi(); } });
 $('ghi').addEventListener('input', e => { st.n = e.target.value; doi(); });
-$('xoa').addEventListener('click', () => { if (quan) location.href = '/quan'; else if (them()) { donMoi = true; ve(); } else { st = trong(); doi(); } });
+$('xoa').addEventListener('click', () => { if (quan) location.href = '/quan'; else { st = trong(); doi(); } });
 
 /* ---- Gửi đơn ---- */
 $('gui').addEventListener('click', async () => {
  if (dangGui) return;
- const g = them();
+ if (!suaId && ban === null) { $('chonban').classList.add('thieu'); $('chonban').scrollIntoView({block: 'center'}); return $('bao').textContent = 'Chọn số bàn hoặc mang đi trước nhé.'; }
  st.ma ??= crypto.randomUUID(); nho('vayla-don', st); dangGui = true; $('bao').textContent = ''; ve();
  try {
-  if (suaId) { await goi(`/api/quan/don/${suaId}/sua`, {v: sua.v, mon: mon(), g: st.n, ly: $('ly').value}); location.href = '/quan'; return; }
-  const don = {ma: st.ma, mon: mon(), g: st.n};
+  if (suaId) { await goi(`/api/quan/don/${suaId}/sua`, {v: sua.v, ban: ban ?? undefined, mon: mon(), g: st.n, ly: $('ly').value}); location.href = '/quan'; return; }
+  const don = {ma: st.ma, ban, mon: mon(), g: st.n};
   if (quan) { await goi('/api/quan/don', don); location.href = '/quan'; return; }
-  const kq = g ? await goi(`/api/don/${cuaToi.ma}/them`, {lan: st.ma, mon: don.mon, g: st.n}) : await goi('/api/don', don);
-  st = trong(); donMoi = false; nho('vayla-don', st); nhanDon(kq); moDon();
+  const kq = await goi('/api/don', don);
+  st = trong(); nho('vayla-don', st); nhanDon(kq); moDon();
  } catch (e) { $('bao').textContent = e.ma === 401 ? 'Hết phiên đăng nhập. Mở trang quán đăng nhập lại nhé.' : e.message; if (!(e instanceof LoiMang)) delete st.ma; }
  finally { dangGui = false; ve(); }
 });
 
 /* ---- Theo dõi đơn của mình ---- */
-const tinhTrang = d => d.h ? ['huy', 'Quán đã huỷ đơn này'] : !d.l ? ['', 'Quán đã nhận đơn, đang làm món'] : ['xong', 'Xong rồi, mời bạn nhận món'];
+const tinhTrang = d => d.h ? ['huy', 'Quán đã huỷ đơn này'] : !d.l ? ['', 'Quán đã nhận đơn, đang làm món'] : ['xong', d.ban ? 'Món của bạn xong rồi' : 'Xong rồi, mời bạn nhận món'];
 let veTruoc = '';
-const nhanDon = d => { cuaToi = d; nho('vayla-cuatoi', d.ma); $('xemdon').hidden = false; $('xemdon').textContent = `Đơn ${d.so}`;
- const [lop, chu] = tinhTrang(d), h = `<h2 id="tenbill">Đơn số ${d.so}</h2><p class="gio">${gio(d.tao)} · Quán gọi theo số này</p><p class="tinh ${lop}" role="status">${chu}</p>${monBill({...d, tr: null, lm: null})}`;
+const nhanDon = d => { cuaToi = d; nho('vayla-cuatoi', d.ma); $('xemdon').hidden = false; $('xemdon').textContent = goiTen(d);
+ const [lop, chu] = tinhTrang(d), h = `<h2 id="tenbill">${goiTen(d)}</h2><p class="gio">${gio(d.tao)}${d.ban ? '' : ' · Quán gọi theo số này'}</p><p class="tinh ${lop}" role="status">${chu}</p>${monBill({...d, tr: null, lm: null})}`;
  if (h !== veTruoc) $('giay').innerHTML = veTruoc = h;
- $('goithem').hidden = !d.themDuoc; ve(); };
+ ve(); };
 const moDon = () => { if (!$('theodoi').open) { $('theodoi').showModal(); $('giay').scrollTop = 0; $('giay').focus(); } };
 $('xemdon').addEventListener('click', () => { moDon(); hoiDon(); });
 $('dong').addEventListener('click', () => $('theodoi').close());
-$('goithem').addEventListener('click', () => { donMoi = false; $('theodoi').close(); ve(); $('menu').scrollIntoView(); });
+$('goithem').addEventListener('click', () => { $('theodoi').close(); $('menu').scrollIntoView(); });
 const hoiDon = async () => { const ma = cuaToi?.ma || nho('vayla-cuatoi'); if (!ma || quan) return;
  try { const d = await goi('/api/don/' + ma); if (!dangGui && (!cuaToi || cuaToi.ma === d.ma)) { if (Date.now() - d.tao > 12 * 36e5) { nho('vayla-cuatoi', null); return; } nhanDon(d); } }
  catch (e) { if (e.ma === 404) { nho('vayla-cuatoi', null); cuaToi = null; $('xemdon').hidden = true; ve(); } } };
@@ -82,7 +88,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ho
 /* ---- Bắt đầu ---- */
 if (!quan) nap(nho('vayla-don'));
 ve(); hoiDon(); hoiMo();
-if (suaId) goi('/api/quan/don/' + suaId).then(d => { sua = d; nap({q: Object.fromEntries(d.mon.map(x => [x.k, x.n])), c: Object.fromEntries(d.mon.map(x => [x.k, x.c])), g: Object.fromEntries(d.mon.map(x => [x.k, x.g])), n: d.g}); ve(); })
+if (suaId) goi('/api/quan/don/' + suaId).then(d => { sua = d; ban = d.ban; nap({q: Object.fromEntries(d.mon.map(x => [x.k, x.n])), c: Object.fromEntries(d.mon.map(x => [x.k, x.c])), g: Object.fromEntries(d.mon.map(x => [x.k, x.g])), n: d.g}); ve(); })
  .catch(e => { $('bao').textContent = e.message; if (e.ma === 401) location.href = '/quan'; });
 if (quan) { document.querySelector('.dau').hidden = true; document.title = suaId ? 'Sửa đơn' : 'Nhập đơn'; }
 

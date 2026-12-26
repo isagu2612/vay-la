@@ -140,3 +140,4 @@ dialog>.nut,dialog>.hai .nut{width:100%;flex:none}dialog>.hai{margin:0;flex:none
 .tinh{margin:14px 0 0;padding:12px;border-radius:12px;background:var(--trung);font-size:19px;font-weight:700;text-align:center}
 .tinh.xong{background:#1f6b3a;color:#fff}.tinh.huy{background:#a3180d;color:#fff}
 .qr{margin:14px auto 0;text-align:center}.qr svg{display:block;width:min(100%,240px);height:auto;margin:8px auto}
+#chonban{margin:0 0 28px;padding:0;border:0;min-width:0}#chonban legend{padding:0;margin-bottom:10px;font-size:22px;font-weight:700}#oban{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}#oban button{min-height:52px;padding:4px;border:2px solid var(--nau);border-radius:14px;background:#fff;color:var(--nau);font:700 16px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}#oban button[aria-pressed=true]{background:var(--nau);color:var(--kem)}#chonban.thieu #oban button{border-color:#c8281c}

@@ -1,5 +1,5 @@
 // Trang quán: nhân viên xem và xử lý đơn, chủ quán xem doanh thu và cài đặt.
-import {tien} from './menu.js';
+import {CHO, tenCho, tenDon, tien} from './menu.js';
 import {$, esc, gio, ngay, goi, monBill, LoiMang} from './chung.js';
 import {veQR} from './qr.js';
 
@@ -35,11 +35,11 @@ const moTab = t => { tab = t; for (const x of ['don', 'so', 'cai']) $('t-' + x).
 $('tab').addEventListener('click', e => { const b = e.target.closest('button'); if (b) moTab(b.dataset.tab); });
 
 /* ---- Đơn ---- */
-const phieu = d => `<article class="phieu giay" data-id="${d.id}"><h4>Đơn ${d.so} <small>${d.ngay === homNay ? '' : ngay(d.ngay).slice(0, 5) + ' '}${gio(d.tao)}</small></h4>${monBill(d)}
-<div class="truot"><span>${d.lm ? 'Xong món thêm thì trượt' : 'Làm xong thì trượt'}</span><button aria-label="Đơn ${d.so} đã làm xong">✓</button></div>
+const phieu = d => `<article class="phieu giay" data-id="${d.id}"><h4>${tenDon(d)} <small>${d.ngay === homNay ? '' : ngay(d.ngay).slice(0, 5) + ' '}${gio(d.tao)}</small></h4>${monBill(d)}
+<div class="truot"><span>${d.lm ? 'Xong món thêm thì trượt' : 'Làm xong thì trượt'}</span><button aria-label="${tenDon(d)} đã làm xong">✓</button></div>
 <div class="phu"><button class="lienket" data-v="sua">Sửa, thêm món</button><button class="lienket" data-v="huy">Huỷ đơn</button></div></article>`;
 const gonMon = d => d.mon.map(x => `${x.n} x ${x.k}`).join(', ');
-const dongGon = (d, nut) => `<li data-id="${d.id}"${d.h ? ' class="huy"' : ''}><div><b>Đơn ${d.so} · ${gio(d.tao)} · ${tien(d.s)}</b><small>${esc(gonMon(d))}</small></div>${nut}</li>`;
+const dongGon = (d, nut) => `<li data-id="${d.id}"${d.h ? ' class="huy"' : ''}><div><b>${tenDon(d)} · ${gio(d.tao)} · ${tien(d.s)}</b><small>${esc(gonMon(d))}</small></div>${nut}</li>`;
 let moHuy = false; $('bang').addEventListener('toggle', e => { if (e.target.id === 'dahuy') moHuy = e.target.open; }, true); // vẽ lại bảng thì mục đang mở vẫn mở
 const veBang = () => { if (keo || bay) return; const lam = don.filter(d => !d.h && !d.l), xong = don.filter(d => !d.h && d.l).reverse(), huy = don.filter(d => d.h).reverse();
  $('bang').innerHTML = (lam.length ? `<h3 class="gap">Cần làm <b>${lam.length}</b></h3><div class="luoi">${lam.map(phieu).join('')}</div>` : '<p>Không có đơn nào đang chờ. Đơn mới sẽ tự hiện ở đây.</p>')
@@ -64,7 +64,7 @@ $('bang').addEventListener('click', async e => { const n = e.target.closest('.tr
  const b = e.target.closest('button[data-v]'); if (!b) return; const id = +b.closest('[data-id]').dataset.id, d = don.find(x => x.id === id), v = b.dataset.v; if (!d || dangLam.has(id)) return;
  if (v === 'sua') { location.href = '/?sua=' + id; return; }
  const x = {};
- if (v === 'huy') { const k = await hoi({ten: `Huỷ Đơn ${d.so}`, chu: 'Đơn huỷ vẫn được lưu lại và chủ quán sẽ thấy.', nhap: 'Lý do', nut: [['Huỷ đơn', 'ok', 'tat']]}); if (!k) return; x.ly = k.nhap; }
+ if (v === 'huy') { const k = await hoi({ten: `Huỷ ${tenDon(d)}`, chu: 'Đơn huỷ vẫn được lưu lại và chủ quán sẽ thấy.', nhap: 'Lý do', nut: [['Huỷ đơn', 'ok', 'tat']]}); if (!k) return; x.ly = k.nhap; }
  b.disabled = true; gui(id, v, x); });
 $('mo').addEventListener('click', async () => { if (dangMo && !await hoi({ten: 'Ngưng nhận đơn?', chu: 'Khách quét mã sẽ thấy báo quán tạm ngưng. Quán vẫn tự nhập đơn được.', nut: [['Ngưng nhận', 'ok', 'tat']]})) return; try { await goi('/api/quan/mo', {mo: !dangMo}); lay(); } catch (e) { baoLoi(e.message); } });
 
@@ -78,7 +78,7 @@ let dangLay = false;
 const lay = async () => { if (!toi || dangLay) return; dangLay = true;
  try { const x = await goi('/api/quan/don?v=' + encodeURIComponent(ban)); $('matmang').hidden = true;
   if (x.don && toi) { don = x.don; dangMo = x.mo; ban = x.v; homNay = x.v.split('.')[0]; veBang(); }
-  const goiMoi = new Set(don.filter(d => d.goi).map(d => d.id + '.' + d.goi)); if (daBiet && [...goiMoi].some(i => !daBiet.has(i))) keu(); daBiet = goiMoi; }
+  const goiMoi = new Set(don.filter(d => d.nguon === 'khach').map(d => d.id)); if (daBiet && [...goiMoi].some(i => !daBiet.has(i))) keu(); daBiet = goiMoi; }
  catch (e) { if (e.ma === 401) manVao(); else if (e instanceof LoiMang) $('matmang').hidden = false; }
  dangLay = false; };
 setInterval(lay, 4000);
@@ -94,7 +94,7 @@ const laySo = async () => { const d = $('ngay').value; if (!d) return; let x; tr
  $('so').innerHTML = `<div class="soto"><div>Doanh thu<b>${tien(tong)}</b></div><div>Số đơn<b>${ban.length}</b></div><div>Đơn huỷ<b>${huy.length}</b></div><div>Tiền đơn huỷ<b>${tien(huy.reduce((a, y) => a + y.s, 0))}</b></div></div>
 <div class="socot"><div><h3>Cần để ý (${canh.length})</h3><ul class="gon">${canh.map(dongNK).join('') || '<li>Không có đơn bị huỷ hay bớt món.</li>'}</ul></div>
 <div><h3>Đã bán</h3><ul class="gon">${mon.map(([k, [n, t]]) => `<li><span>${n} x ${esc(k)}</span><b>${tien(t)}</b></li>`).join('') || '<li>Chưa bán món nào.</li>'}</ul><button class="nut" id="chep">Sao chép tổng kết</button></div>
-<div><h3>Từng đơn</h3><ul class="gon">${[...x.don].reverse().map(d => `<li${d.h ? ' class="huy"' : ''}><div><b>Đơn ${d.so} · ${gio(d.tao)} · ${tien(d.s)}</b><small>${esc(gonMon(d))}</small></div>${d.h ? 'Đã huỷ' : d.l ? '' : 'Chưa làm'}</li>`).join('') || '<li>Chưa có đơn nào.</li>'}</ul></div>
+<div><h3>Từng đơn</h3><ul class="gon">${[...x.don].reverse().map(d => `<li${d.h ? ' class="huy"' : ''}><div><b>${tenDon(d)} · ${gio(d.tao)} · ${tien(d.s)}</b><small>${esc(gonMon(d))}</small></div>${d.h ? 'Đã huỷ' : d.l ? '' : 'Chưa làm'}</li>`).join('') || '<li>Chưa có đơn nào.</li>'}</ul></div>
 <div><h3>Toàn bộ lịch sử</h3><ul class="gon">${x.nhatky.map(dongNK).join('') || '<li>Chưa có gì.</li>'}</ul></div></div>`; };
 $('ngay').addEventListener('change', laySo);
 $('so').addEventListener('click', async e => { if (e.target.id !== 'chep') return; const {x, mon, tong, huy, ban} = soNay;
@@ -102,7 +102,7 @@ $('so').addEventListener('click', async e => { if (e.target.id !== 'chep') retur
 
 /* ---- Cài đặt ---- */
 const layNguoi = async () => { $('nguoi').innerHTML = (await goi('/api/chu/nguoi')).map(n => `<li data-id="${n.id}" data-ten="${esc(n.ten)}"><span><b>${esc(n.ten)}</b>${n.vai === 'chu' ? ' (chủ quán)' : n.khoa ? ' (đang khoá)' : ''}</span><button class="lienket" data-n="mk">Đổi mật khẩu</button>${n.vai === 'chu' ? '' : `<button class="lienket" data-n="${n.khoa ? 'mo' : 'chan'}">${n.khoa ? 'Mở khoá' : 'Khoá'}</button>`}</li>`).join(''); };
-const layCai = async () => { try { await layNguoi(); $('qrweb').innerHTML = veQR(location.origin + '/'); $('diachi').textContent = location.host; } catch (e) { e.ma === 401 ? manVao() : baoLoi(e.message); } };
+const layCai = async () => { try { await layNguoi(); $('poster').innerHTML = CHO.map(b => `<div class="the"><img src="logo-lon.webp" alt="Vậy Là..." width="1008" height="738">${b ? `<b>${tenCho(b)}</b>` : ''}<div class="qr">${veQR(`${location.origin}/${b ? '?ban=' + b : ''}`)}</div><span>Quét mã để đặt món</span></div>`).join(''); $('diachi').textContent = location.host; } catch (e) { e.ma === 401 ? manVao() : baoLoi(e.message); } };
 guiForm($('themnv'), async () => { const ten = $('nvten').value, mk = $('nvmk').value; await goi('/api/chu/nguoi', {ten, khoa: await khoa(ten, mk)}); $('themnv').reset(); await layNguoi(); return 'Đã thêm.'; });
 $('nguoi').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const {id, ten} = b.closest('li').dataset, v = b.dataset.n; let x = {chan: v === 'chan'};
  if (v === 'mk') { const k = await hoi({ten: 'Đổi mật khẩu', chu: `Cho ${ten}. Các máy đang đăng nhập tên này sẽ bị đăng xuất.`, nhap: 'Mật khẩu mới, ít nhất 8 ký tự', kieu: 'password', it: 8, nut: [['Đổi', 'ok']]}); if (!k) return; x = {khoa: await khoa(ten, k.nhap)}; }
