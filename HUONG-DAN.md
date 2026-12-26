@@ -1,0 +1,21 @@
+# Vậy Là... nhận đơn qua mã QR
+
+- `/` trang khách: xem menu, đặt món, theo dõi đơn, gọi thêm.
+- `/quan` trang quán: nhân viên xử lý đơn; chủ quán xem thêm Doanh thu và Cài đặt.
+- Sửa menu, giá, địa chỉ quán: `public/menu.js`, phần CHỦ QUÁN SỬA Ở ĐÂY.
+
+## Đưa lên Cloudflare (làm một lần)
+
+1. **Tạo D1:** Cloudflare, mục Storage & Databases, chọn D1, tạo database tên `vay-la`. Chép **Database ID**, thay dãy số 0 trong `wrangler.jsonc`. Các bảng tự tạo khi web chạy lần đầu.
+2. **Đặt mã cài đặt:** Workers & Pages, chọn `vay-la`, Settings, Variables and Secrets, thêm một **Secret** tên `MA_CAI_DAT`, giá trị là một chuỗi dài tự nghĩ. Không gửi mã này cho ai, không ghi vào kho code.
+3. **Đưa code lên.** Lệnh deploy là `npx wrangler deploy`.
+4. **Tạo tài khoản chủ quán ngay:** mở `/quan`, nhập mã cài đặt, đặt tên và mật khẩu. Làm một lần, sau đó mã cài đặt hết tác dụng.
+5. Trong Cài đặt: thêm nhân viên, điền tài khoản ngân hàng rồi quét thử, in mã QR.
+
+## Chạy thử trên máy
+
+    npm install
+    npx wrangler dev --port 8799 --var MA_CAI_DAT:ma-thu --persist-to .wrangler/thu
+    node test/api.mjs http://127.0.0.1:8799
+
+Bài kiểm tra cần kho dữ liệu trống: đổi tên thư mục sau `--persist-to` mỗi lần chạy.

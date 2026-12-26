@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vậy Là... Tea & Fast Food</title>
+<meta name="description" content="Menu quán Vậy Là... Tea &amp; Fast Food: trà trái cây, cá viên chiên, xiên chiên, bánh tráng. Chọn món và đặt ngay trên điện thoại.">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><div class="w"><a href="#dau" aria-label="Vậy Là..., về đầu trang"><img src="logo-kem.png" alt="Vậy Là... Tea & Fast Food" width="498" height="366"></a>
+<nav aria-label="Trang"><a href="#tra">Trà</a><a href="#an">Ăn vặt</a><a href="#ghe" id="navghe" hidden>Ghé quán</a><button class="nut" id="xemdon" hidden></button></nav></div></header>
+<p class="bangbao" id="ngung" hidden>Quán đang tạm ngưng nhận đơn qua web. Bạn gọi trực tiếp tại quầy nhé.</p>
+<main>
+<section class="dau" id="dau"><div class="w"><div class="chu">
+<h1><img src="logo-lon.webp" alt="Vậy Là... Tea & Fast Food" width="1008" height="738"></h1>
+<div><p>Chọn trà, chọn món ăn vặt và vị sốt, rồi gửi đơn cho quán.</p>
+<a class="nut" href="#menu">Xem menu và chọn món</a></div></div>
+<div class="ly"><img src="ly-luu.webp" alt="Ly trà lựu thạch dừa" width="647" height="1000"><img src="ly-quyt.webp" alt="Ly trà quýt ngọc trai" width="727" height="1100"><img src="ly-dau.webp" alt="Ly trà dâu" width="655" height="1100"></div></div></section>
+<div class="caro"></div>
+<section id="menu"><div class="w">
+<div class="mo"><div><h2>Menu của quán</h2><p>Bấm dấu cộng để thêm món, rồi ghi chú riêng ngay dưới món đó. Đơn của bạn tự cộng tiền.</p></div>
+<img src="xien-chien.webp" alt="Mẹt xiên chiên: cá viên, xúc xích, hoành thánh, đậu hũ, thanh cua" width="1020" height="666"></div>
+<div class="cot"><div id="nhom"></div>
+<aside id="don" aria-label="Đơn của bạn"><h3 id="tendon">Đơn của bạn</h3><ul id="ds"></ul>
+
+<label for="ghi">Ghi chú chung cho cả đơn</label><textarea id="ghi" rows="2" maxlength="200" placeholder="Ví dụ: lấy lúc 5 giờ chiều"></textarea>
+<div id="ai"><label class="o">Tên để quán gọi<input id="ten" maxlength="30" autocomplete="given-name" placeholder="Ví dụ: Lan"></label>
+<fieldset class="hai"><legend>Dùng ở đâu</legend><label><input type="radio" name="loai" value="tai-quan">Ngồi tại quán</label><label><input type="radio" name="loai" value="mang-di">Mang đi</label></fieldset>
+<fieldset class="hai"><legend>Trả tiền bằng</legend><label><input type="radio" name="tt" value="tm">Tiền mặt</label><label><input type="radio" name="tt" value="ck">Chuyển khoản</label></fieldset></div>
+<label class="o" id="oly" hidden>Lý do, bắt buộc nếu bớt món<input id="ly" maxlength="200" placeholder="Ví dụ: khách đổi ý"></label>
+<div class="tong"><span>Tổng cộng</span><output id="tong">0đ</output></div>
+<button class="nut" id="gui" disabled><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8l1.5-6H17M4.5 8h15M6 8l1.4 13h9.2L18 8M6.6 13h10.8"/><path d="M10 17.2h.01M14 17.2h.01" stroke-width="2.6"/></svg><span id="guichu">Order</span></button>
+<button id="xoa">Xoá đơn</button><p id="bao" role="status"></p></aside></div></div></section>
+<section id="ghe" hidden><div class="w"><div><h2>Ghé quán</h2><dl id="tt"></dl></div><img src="banh-trang.webp" alt="Đĩa bánh tráng trộn trứng cút và mẹt bánh tráng chấm" width="987" height="1230"></div></section>
+</main>
+<div class="caro"></div>
+<footer><div class="w">Vậy Là... Tea & Fast Food</div></footer>
+<div id="thanh"><span id="tt2"></span><a class="nut" href="#don">Xem đơn</a></div>
+<dialog id="theodoi" aria-labelledby="tenbill"><div class="giay" id="giay" tabindex="-1"></div><div class="hai"><button class="nut nhat" id="goithem">Gọi thêm món</button><button class="nut" id="dong">Đóng</button></div></dialog>
+<script type="module" src="khach.js"></script></body></html>

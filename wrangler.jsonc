@@ -1,0 +1,10 @@
+{
+  "name": "vay-la",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "d1_databases": [
+    // Dán mã (Database ID) của D1 vào đây khi đưa lên Cloudflare
+    { "binding": "DB", "database_name": "vay-la", "database_id": "00000000-0000-0000-0000-000000000000" }
+  ]
+}

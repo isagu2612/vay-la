@@ -1,0 +1,13 @@
+{
+  "name": "vay-la",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "node test/api.mjs http://127.0.0.1:8799"
+  },
+  "devDependencies": {
+    "qrcode-generator": "^2.0.4",
+    "wrangler": "^4.177.0"
+  }
+}
