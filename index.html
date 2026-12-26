@@ -84,6 +84,7 @@ textarea{width:100%;font:16px/1.4 'Be Vietnam Pro',system-ui,sans-serif;color:va
 #don .nut{width:100%;background:var(--nau);color:var(--kem)}
 [hidden]{display:none!important}
 #don #mes:not([hidden])+#gui{margin-top:10px;background:none;color:var(--nau);border:2px solid var(--nau)}
+#gui{gap:10px;font-size:18px}#gui svg{flex:none}
 #don .nut:disabled{opacity:.55;cursor:default}
 #xoa{width:100%;min-height:44px;border:0;background:none;color:var(--nau);font:600 15px 'Be Vietnam Pro',system-ui;text-decoration:underline;cursor:pointer}
 #bao{font-size:14px;font-weight:600}
@@ -142,7 +143,7 @@ header .w{gap:6px}header img{height:50px}nav{gap:0}nav a{padding:12px 7px;font-s
 <label for="ghi">Ghi chú chung cho cả đơn</label><textarea id="ghi" rows="2" maxlength="200" placeholder="Ví dụ: lấy lúc 5 giờ chiều"></textarea>
 <div class="tong"><span>Tổng cộng</span><output id="tong">0đ</output></div>
 <a class="nut" id="mes" target="_blank" rel="noopener" hidden>Đặt món qua Messenger</a>
-<button class="nut" id="gui" disabled>Sao chép và lưu sổ</button>
+<button class="nut" id="gui" disabled><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8l1.5-6H17M4.5 8h15M6 8l1.4 13h9.2L18 8M6.6 13h10.8"/><path d="M10 17.2h.01M14 17.2h.01" stroke-width="2.6"/></svg>Order</button>
 <button id="xoa">Xoá đơn</button><p id="bao" role="status"></p>
 <textarea id="chep" rows="7" readonly aria-label="Nội dung đơn"></textarea></aside></div></div></section>
 <section id="ghe" hidden><div class="w"><div><h2>Ghé quán</h2><dl id="tt"></dl></div><img src="banh-trang.webp" alt="Đĩa bánh tráng trộn trứng cút và mẹt bánh tráng chấm" width="987" height="1230"></div></section>
@@ -165,7 +166,7 @@ header .w{gap:6px}header img{height:50px}nav{gap:0}nav a{padding:12px 7px;font-s
 /* ====== CHỦ QUÁN SỬA Ở ĐÂY ====== */
 // Điền thông tin giữa hai dấu ''. Để trống hết thì phần "Ghé quán" tự ẩn, điền mục nào hiện mục đó.
 const QUAN = {'Địa chỉ':'', 'Giờ mở cửa':'', 'Điện thoại / Zalo':'', 'Facebook':''};
-// Tên fanpage để nhận đơn qua Messenger: phần sau facebook.com/ , ví dụ 'tenquan'. Để trống thì chỉ có nút sao chép.
+// Tên fanpage để nhận đơn qua Messenger: phần sau facebook.com/ , ví dụ 'tenquan'. Để trống thì chỉ có nút Order.
 const FANPAGE = '';
 // Mỗi nhóm: tên, giá (29 nghĩa là 29k), danh sách món. Món có ghi chú viết ['Tên món','ghi chú']. Món có giá riêng viết ['Tên món','',30].
 const MENU = [
@@ -208,7 +209,7 @@ const dongGhi=k=>{const n=st.q[k],gom=new Map(),kq=[];for(let i=0;i<n;i++){const
  else{const x=[...gom.keys()][0];if(x)kq.push(n>1?`Cả ${n} ${mon[k].dv}: ${x}`:x)}
  const g=(st.g[k]||'').trim();if(g)kq.push(g);return kq};
 const tinh=()=>{const ds=Object.entries(st.q);return{ds,so:ds.reduce((a,[,n])=>a+n,0),tong:ds.reduce((a,[k])=>a+tienMon(k),0)}};
-// Nội dung khi bấm Sao chép đơn
+// Nội dung đơn được sao chép khi bấm Order
 const chu=()=>{const t=tinh(),d=new Date(),h=x=>String(x).padStart(2,'0'),ke='--------------------';
  return['ĐƠN VẬY LÀ...',`${h(d.getDate())}/${h(d.getMonth()+1)}/${d.getFullYear()} - ${h(d.getHours())}:${h(d.getMinutes())}`,ke,
  t.ds.map(([k,n])=>`${n} x ${k}: ${tien(tienMon(k))}${dongGhi(k).map(x=>'\n    + '+x).join('')}`).join('\n\n'),ke,
@@ -233,7 +234,7 @@ $('nhom').addEventListener('click',e=>{const b=e.target.closest('.chon button');
 $('nhom').addEventListener('input',e=>{const k=e.target.dataset.g;if(k){st.g[k]=e.target.value;doi()}});
 $('ghi').addEventListener('input',e=>{st.n=e.target.value;doi()});
 $('xoa').addEventListener('click',()=>{st={q:{},g:{},c:{},n:''};doi()});
-$('mes').addEventListener('click',()=>{navigator.clipboard?.writeText(chu()).catch(()=>{});$('bao').textContent='Messenger đang mở. Kiểm tra đơn rồi bấm gửi. Nếu khung chat trống, quay lại bấm Sao chép và lưu sổ rồi dán vào.'});
+$('mes').addEventListener('click',()=>{navigator.clipboard?.writeText(chu()).catch(()=>{});$('bao').textContent='Messenger đang mở. Kiểm tra đơn rồi bấm gửi. Nếu khung chat trống, quay lại bấm Order rồi dán vào.'});
 
 /* ---- Sổ bán: lưu trong trình duyệt của máy đang bấm, máy khác không thấy ---- */
 const hai=x=>String(x).padStart(2,'0'),ngay=ms=>{const d=new Date(ms);return`${hai(d.getDate())}/${hai(d.getMonth()+1)}/${d.getFullYear()}`},gio=ms=>{const d=new Date(ms);return`${hai(d.getHours())}:${hai(d.getMinutes())}`};
@@ -247,7 +248,7 @@ const veSo=()=>{const o=tongSo(),cu=o.d.some(x=>x!==ngay(Date.now()));
  $('songay').textContent=`Ngày ${o.nhan}.`+(cu?' Sổ còn đơn của ngày trước. Chốt xong thì bấm Xoá sổ để bắt đầu ngày mới.':'');
  $('sotien').textContent=tien(o.tien);$('sodon').textContent=o.ban.length;
  $('somon').innerHTML=o.mon.map(([k,[n,s]])=>`<li><span>${n} x ${esc(k)}</span><b>${tien(s)}</b></li>`).join('')||'<li>Chưa bán đơn nào.</li>';
- $('sods').innerHTML=o.a.map((x,i)=>`<li${x.h?' class="huy"':''}><span><b>${o.d.length>1?ngay(x.t).slice(0,5)+' ':''}${gio(x.t)} · ${tien(x.s)}</b>${x.m.map(([k,n,,g])=>`<small>${n} x ${esc(k)}${g?.length?' ('+esc(g.join('; '))+')':''}</small>`).join('')}${x.g?`<small>Ghi chú: ${esc(x.g)}</small>`:''}</span><button data-i="${i}" data-t="${x.t}" aria-label="${x.h?'Khôi phục':'Huỷ'} đơn ${gio(x.t)}">${x.h?'Khôi phục':'Huỷ'}</button></li>`).reverse().join('')||'<li>Đơn sẽ hiện ở đây sau khi bấm Sao chép và lưu sổ.</li>';
+ $('sods').innerHTML=o.a.map((x,i)=>`<li${x.h?' class="huy"':''}><span><b>${o.d.length>1?ngay(x.t).slice(0,5)+' ':''}${gio(x.t)} · ${tien(x.s)}</b>${x.m.map(([k,n,,g])=>`<small>${n} x ${esc(k)}${g?.length?' ('+esc(g.join('; '))+')':''}</small>`).join('')}${x.g?`<small>Ghi chú: ${esc(x.g)}</small>`:''}</span><button data-i="${i}" data-t="${x.t}" aria-label="${x.h?'Khôi phục':'Huỷ'} đơn ${gio(x.t)}">${x.h?'Khôi phục':'Huỷ'}</button></li>`).reverse().join('')||'<li>Đơn sẽ hiện ở đây sau khi bấm Order.</li>';
  $('chepso').disabled=!o.a.length;$('xoaso').hidden=!o.a.length;$('laiso').hidden=!!o.a.length||!docSo('vayla-so-cu').length;
  thoiXoa();$('sobao').textContent='';$('chepsotxt').hidden=true};
 let hen=0;const thoiXoa=()=>{clearTimeout(hen);$('xoaso').classList.remove('chac');$('xoaso').textContent='Xoá sổ, bắt đầu ngày mới'};
