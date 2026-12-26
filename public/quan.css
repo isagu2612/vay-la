@@ -13,7 +13,24 @@ header nav button[aria-current]{text-decoration:underline;text-decoration-color:
 .phieu.giay{mask:none;overflow:visible;border-radius:16px}.phieu h4{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0;font:italic 400 26px/1.2 'Alfa Slab One',Georgia,serif}
 .phieu h4 small{font:600 15px 'Be Vietnam Pro',system-ui,sans-serif}.phieu .ai{font-weight:600;overflow-wrap:anywhere}
 .phieu .tong output{font-size:26px}
-.truot{--x:0px;position:relative;height:56px;margin-top:14px;border-radius:99px;background:#dfeee3;color:#1f6b3a;overflow:hidden;user-select:none;-webkit-user-select:none}.truot::before{content:'';position:absolute;inset:0 auto 0 0;width:calc(var(--x) + 56px);border-radius:99px;background:#1f6b3a}.truot span{position:absolute;inset:0 12px 0 64px;display:grid;place-items:center;font-weight:600;text-align:center;line-height:1.2}.truot button{position:absolute;top:4px;left:4px;width:48px;height:48px;border:0;border-radius:50%;background:#fff;color:#1f6b3a;font:800 26px/1 system-ui,sans-serif;transform:translateX(var(--x));cursor:grab;touch-action:none}.truot:not(.keo)::before,.truot:not(.keo) button{transition:.2s}.truot.xong span{visibility:hidden}.phieu .phu{display:flex;gap:16px;justify-content:center;margin-top:6px}
+
+/* Thanh trượt: --x là quãng đã kéo, --p là phần đã kéo từ 0 tới 1 */
+.truot{--x:0px;--p:0;position:relative;height:56px;margin-top:14px;border-radius:99px;background:#dfeee3;color:#1f6b3a;overflow:hidden;user-select:none;-webkit-user-select:none}
+.truot::before{content:'';position:absolute;inset:0 auto 0 0;width:calc(var(--x) + 56px);border-radius:99px;background:linear-gradient(90deg,#1f6b3a,#2f9a55)}
+.truot span{position:absolute;inset:0 44px 0 64px;display:grid;place-items:center;font-weight:600;text-align:center;line-height:1.2;opacity:calc(1 - var(--p)*1.6)}
+.truot::after{content:'›››';position:absolute;right:18px;top:0;line-height:52px;font-size:26px;letter-spacing:2px;font-weight:700;opacity:calc(1 - var(--p)*2);background:linear-gradient(90deg,#1f6b3a40 35%,#1f6b3a 50%,#1f6b3a40 65%) 100% 0/300% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;animation:chay 1.8s linear infinite}
+.truot button{position:absolute;top:4px;left:4px;width:48px;height:48px;border:0;border-radius:50%;background:#fff;color:#1f6b3a;font:800 26px/1 system-ui,sans-serif;transform:translateX(var(--x)) scale(calc(1 + var(--p)*.06));box-shadow:0 2px 6px #0003;cursor:grab;touch-action:none}
+.truot.keo button{cursor:grabbing;box-shadow:0 3px 12px #0005}
+.truot:not(.keo)::before,.truot:not(.keo) button,.truot:not(.keo) span{transition:transform .35s cubic-bezier(.3,1.5,.6,1),width .3s ease-out,opacity .3s}
+.truot.xong::before{width:100%}.truot.xong::after{display:none}
+.truot.xong span{inset:0;color:#fff;font-size:20px;font-weight:800;opacity:1;animation:hien .35s ease-out}
+.truot.xong button{animation:nay .5s ease-out}
+.phieu.di{opacity:0;transform:translateX(60px) scale(.96);transition:.3s ease-in}
+@keyframes chay{to{background-position:0 0}}
+@keyframes hien{from{opacity:0;transform:translateY(12px)}}
+@keyframes nay{40%{transform:translateX(var(--x)) scale(1.25);box-shadow:0 0 0 10px #ffffff40}70%{transform:translateX(var(--x)) scale(.94)}}
+@media(prefers-reduced-motion:reduce){.truot *,.truot::before,.truot::after,.phieu.di{animation:none!important;transition:none!important}}
+.phieu .phu{display:flex;gap:16px;justify-content:center;margin-top:6px}
 .gon{list-style:none;margin:0;padding:0}.gon li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--vien)}.gon li>div{flex:1 1 220px;overflow-wrap:anywhere}.gon small{display:block;font-size:14px}.gon .huy>div{opacity:.65;text-decoration:line-through}.gon .canh b:first-child{color:#a3180d}
 .cuoi{margin-top:36px}
 #so .soto{margin-top:4px}#so .socot h3{margin-bottom:4px}

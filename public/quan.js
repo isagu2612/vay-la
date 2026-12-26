@@ -39,22 +39,23 @@ const phieu = d => `<article class="phieu giay" data-id="${d.id}"><h4>Đơn ${d.
 <div class="truot"><span>${d.lm ? 'Xong món thêm thì trượt' : 'Làm xong thì trượt'}</span><button aria-label="Đơn ${d.so} đã làm xong">✓</button></div>
 <div class="phu"><button class="lienket" data-v="sua">Sửa, thêm món</button><button class="lienket" data-v="huy">Huỷ đơn</button></div></article>`;
 const gonMon = d => d.mon.map(x => `${x.n} x ${x.k}`).join(', ');
-const veBang = () => { if (keo) return; const lam = don.filter(d => !d.h && !d.l), xong = don.filter(d => d.h || d.l).reverse();
+const veBang = () => { if (keo || bay) return; const lam = don.filter(d => !d.h && !d.l), xong = don.filter(d => d.h || d.l).reverse();
  $('bang').innerHTML = (lam.length ? `<h3 class="gap">Cần làm <b>${lam.length}</b></h3><div class="luoi">${lam.map(phieu).join('')}</div>` : '<p>Không có đơn nào đang chờ. Đơn mới sẽ tự hiện ở đây.</p>')
   + (xong.length ? `<h3>Đã xong <b>${xong.length}</b></h3><ul class="gon">${xong.map(d => `<li data-id="${d.id}"${d.h ? ' class="huy"' : ''}><div><b>Đơn ${d.so} · ${gio(d.tao)} · ${tien(d.s)}</b><small>${esc(gonMon(d))}</small></div>${d.h ? toi.vai === 'chu' ? '<button class="lienket" data-v="khoiphuc">Khôi phục</button>' : 'Đã huỷ' : '<button class="lienket" data-v="lam">Bỏ đã làm</button><button class="lienket" data-v="sua">Sửa, thêm món</button><button class="lienket" data-v="huy">Huỷ</button>'}</li>`).join('')}</ul>` : '');
  const cho = lam.length; document.title = (cho ? `(${cho}) ` : '') + 'Quản lý đơn - Vậy Là...'; $('mo').textContent = dangMo ? 'Đang nhận đơn' : 'Đang ngưng nhận đơn'; $('mo').classList.toggle('tat', !dangMo); };
 
-const dangLam = new Set(); let keo = null; // keo: thanh đang được trượt, lúc đó không vẽ lại bảng
+const dangLam = new Set(); let keo = null, bay = 0; // keo: thanh đang được trượt, bay: số đơn đang chạy hiệu ứng xong. Lúc đó không vẽ lại bảng
 const gui = async (id, v, x = {}) => { const d = don.find(y => y.id === id); if (!d || dangLam.has(id)) return; dangLam.add(id);
  try { const m = await goi(`/api/quan/don/${id}/${v}`, {v: d.v, ...x}); don = don.map(y => y.id === id ? m : y); }
  catch (e) { if (e.ma === 401) return manVao(); baoLoi(e.message); if (e.ma === 409) ban = ''; }
  finally { dangLam.delete(id); if (toi) veBang(); }
  lay(); };
 // Trượt gần hết thanh mới tính là xong, thả giữa chừng thì nút chạy về
-const xongDon = t => { t.classList.add('xong'); t.style.setProperty('--x', t.clientWidth - t.lastChild.offsetWidth - 8 + 'px'); const id = +t.closest('[data-id]').dataset.id; setTimeout(() => gui(id, 'lam'), 250); };
+const xongDon = t => { const p = t.closest('[data-id]'), id = +p.dataset.id; bay++; t.classList.add('xong'); t.style.setProperty('--x', t.clientWidth - t.lastChild.offsetWidth - 8 + 'px'); t.style.setProperty('--p', 1); t.firstChild.textContent = 'Xong!'; navigator.vibrate?.(40);
+ setTimeout(() => p.classList.add('di'), 550); setTimeout(() => gui(id, 'lam').finally(() => { bay--; if (toi) veBang(); }), 850); };
 $('bang').addEventListener('pointerdown', e => { const b = e.target.closest('.truot button'), t = b?.parentNode; if (!b || keo || e.button || t.classList.contains('xong')) return; b.setPointerCapture(e.pointerId); keo = {t, x: e.clientX, dai: t.clientWidth - b.offsetWidth - 8, di: 0}; t.classList.add('keo'); });
-$('bang').addEventListener('pointermove', e => { if (!keo) return; keo.di = Math.max(0, Math.min(keo.dai, e.clientX - keo.x)); keo.t.style.setProperty('--x', keo.di + 'px'); });
-const tha = e => { if (!keo) return; const {t, di, dai} = keo; keo = null; t.classList.remove('keo'); if (e.type === 'pointerup' && di > dai * .8) xongDon(t); else { t.style.setProperty('--x', '0px'); setTimeout(veBang, 250); } };
+$('bang').addEventListener('pointermove', e => { if (!keo) return; keo.di = Math.max(0, Math.min(keo.dai, e.clientX - keo.x)); keo.t.style.setProperty('--x', keo.di + 'px'); keo.t.style.setProperty('--p', keo.di / keo.dai); });
+const tha = e => { if (!keo) return; const {t, di, dai} = keo; keo = null; t.classList.remove('keo'); if (e.type === 'pointerup' && di > dai * .8) xongDon(t); else { t.style.setProperty('--x', '0px'); t.style.setProperty('--p', 0); setTimeout(veBang, 400); } };
 $('bang').addEventListener('pointerup', tha); $('bang').addEventListener('pointercancel', tha);
 $('bang').addEventListener('click', async e => { const n = e.target.closest('.truot button'); if (n && !e.detail && !n.parentNode.classList.contains('xong')) return xongDon(n.parentNode); // bàn phím
  const b = e.target.closest('button[data-v]'); if (!b) return; const id = +b.closest('[data-id]').dataset.id, d = don.find(x => x.id === id), v = b.dataset.v; if (!d || dangLam.has(id)) return;
