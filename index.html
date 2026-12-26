@@ -266,8 +266,9 @@ const veSo=()=>{const o=tongSo(),cu=o.d.some(x=>x!==ngay(Date.now()));
  $('chepso').disabled=!o.a.length;$('xoaso').hidden=!o.a.length;$('laiso').hidden=!!o.a.length||!docSo('vayla-so-cu').length;
  thoiXoa();$('sobao').textContent='';$('chepsotxt').hidden=true};
 let hen=0;const thoiXoa=()=>{clearTimeout(hen);$('xoaso').classList.remove('chac');$('xoaso').textContent='Xoá sổ, bắt đầu ngày mới'};
-$('moso').addEventListener('click',()=>{$('so').hidden=false;veSo()});
-$('dongso').addEventListener('click',()=>{$('so').hidden=true;$('menu').scrollIntoView()});
+let choCu=0; // chỗ đang đứng trước khi mở sổ, đóng sổ thì về lại đó
+$('moso').addEventListener('click',()=>{if($('so').hidden)choCu=scrollY;$('so').hidden=false;veSo()});
+$('dongso').addEventListener('click',()=>{$('so').hidden=true;scrollTo({top:choCu,behavior:'instant'})});
 $('sods').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=docSo(),x=a[+b.dataset.i];
  if(x&&x.t==b.dataset.t&&b.dataset.b)return hienBill(x,+b.dataset.i+1,x.h?'Đơn này đã huỷ.':'');
  if(x&&x.t==b.dataset.t){x.h=!x.h;ghiSo(a)}veSo()});
