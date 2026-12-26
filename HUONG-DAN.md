@@ -7,8 +7,8 @@
 ## Đưa lên Cloudflare (làm một lần)
 
 1. **Tạo D1:** Cloudflare, mục Storage & Databases, chọn D1, tạo database tên `vay-la`. Chép **Database ID**, thay dãy số 0 trong `wrangler.jsonc`. Các bảng tự tạo khi web chạy lần đầu.
-2. **Đặt mã cài đặt:** Workers & Pages, chọn `vay-la`, Settings, Variables and Secrets, thêm một **Secret** tên `MA_CAI_DAT`, giá trị là một chuỗi dài tự nghĩ. Không gửi mã này cho ai, không ghi vào kho code.
-3. **Đưa code lên.** Lệnh deploy là `npx wrangler deploy`.
+2. **Đưa code lên.** Lệnh deploy là `npx wrangler deploy`.
+3. **Đặt mã cài đặt:** Workers & Pages, chọn `vay-la`, Settings, Variables and Secrets, thêm một **Secret** tên `MA_CAI_DAT`, giá trị là một chuỗi dài tự nghĩ. Không gửi mã này cho ai, không ghi vào kho code. Làm sau khi đưa code lên, vì web chỉ có hình và chữ thì Cloudflare chưa cho đặt mã.
 4. **Tạo tài khoản chủ quán ngay:** mở `/quan`, nhập mã cài đặt, đặt tên và mật khẩu. Làm một lần, sau đó mã cài đặt hết tác dụng.
 5. Trong Cài đặt: thêm nhân viên, in mã QR dán ở từng bàn, mã không ghi số bàn thì dán ở xe nước. Số bàn chỉnh ở `SO_BAN` trong `public/menu.js`.
 
