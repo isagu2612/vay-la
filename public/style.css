@@ -121,7 +121,7 @@ header .w{gap:6px}header img{height:50px}nav{gap:0}nav a{padding:12px 7px;font-s
 .nut.nhat{background:var(--kem);border:2px solid var(--nau)}
 .nut:disabled{opacity:.55;cursor:default}
 .lienket{min-height:44px;border:0;background:none;color:inherit;font:600 15px 'Be Vietnam Pro',system-ui,sans-serif;text-decoration:underline;cursor:pointer}
-.bangbao{background:#c8281c;color:#fff;font-weight:600;text-align:center;padding:10px 16px}
+.bangbao{max-width:none;background:#c8281c;color:#fff;font-weight:600;text-align:center;padding:10px 16px}
 #xemdon{min-height:44px;margin-left:8px;padding:4px 16px;font-size:15px;white-space:nowrap}
 
 /* ---- Tờ bill ---- */

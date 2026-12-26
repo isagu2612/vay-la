@@ -12,6 +12,13 @@
 4. **Tạo tài khoản chủ quán ngay:** mở `/quan`, nhập mã cài đặt, đặt tên và mật khẩu. Làm một lần, sau đó mã cài đặt hết tác dụng.
 5. Trong Cài đặt: thêm nhân viên, in mã QR dán ở từng bàn, mã không ghi số bàn thì dán ở xe nước. Số bàn chỉnh ở `SO_BAN` trong `public/menu.js`.
 
+## Khi trang quán báo sắp đầy
+
+Từ 90%, tài khoản chủ quán thấy dòng báo trên đầu trang `/quan`. Có hai cách:
+
+- Nâng lên gói Workers Paid, rồi đổi `GIOI_HAN_MB` trong `wrangler.jsonc` thành `10000`.
+- Ở lại gói miễn phí thì tải dữ liệu về giữ (`npx wrangler d1 export vay-la --remote --output so-cu.sql`), rồi xoá đơn và nhật ký của những năm cũ. Đừng để tệp này trong kho code.
+
 ## Chạy thử trên máy
 
     npm install

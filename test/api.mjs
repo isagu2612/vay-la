@@ -63,6 +63,9 @@ const n = (await goi('/api/chu/ngay', null, chu)).x; ok(n.don.reduce((a, x) => a
 ok(n.nhatky.filter(x => x.canh).map(x => x.viec).sort(), ['Bớt món', 'Huỷ đơn']); ok(n.nhatky.find(x => x.viec === 'Huỷ đơn').nguoi, 'tí');
 ok((await goi("/api/chu/ngay?d=2020-01-01'--", null, chu)).ma, 400);
 
+// Dung lượng kho dữ liệu: chỉ chủ quán thấy
+ok(Number.isInteger((await goi('/api/quan/don', null, chu)).x.day), true); ok('day' in (await goi('/api/quan/don', null, nv)).x, false);
+
 // Tạm ngưng nhận đơn
 ok((await goi('/api/quan/mo', {mo: false}, nv)).ma, 403, 'nhân viên không ngưng nhận đơn được'); await goi('/api/quan/mo', {mo: false}, chu); ok((await goi('/api/don', don(it))).ma, 403); ok((await goi('/api/quan/don', don(it), nv)).x.nguon, 'quan', 'quán vẫn nhập đơn được');
 await goi('/api/quan/mo', {mo: true}, chu);

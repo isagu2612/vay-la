@@ -22,7 +22,7 @@ const hoi = ({ten, chu = '', nhap, kieu = 'text', it = 3, nut}) => new Promise(x
 const tenGon = s => s.normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 30).toLowerCase();
 const khoa = async (ten, mk) => { const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(mk.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
  return [...new Uint8Array(await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt: e.encode('vay-la|' + tenGon(ten)), iterations: 400000}, k, 256))].map(x => x.toString(16).padStart(2, '0')).join(''); };
-const manVao = moi => { toi = null; ban = ''; $('tab').hidden = true; for (const t of ['don', 'so', 'cai']) $('t-' + t).hidden = true; $('bang').innerHTML = $('so').innerHTML = '';
+const manVao = moi => { toi = null; $('sapday').hidden = true; ban = ''; $('tab').hidden = true; for (const t of ['don', 'so', 'cai']) $('t-' + t).hidden = true; $('bang').innerHTML = $('so').innerHTML = '';
  $('vao').hidden = false; $('vao').dataset.moi = moi ? 1 : ''; $('oma').hidden = !moi; $('tenvao').textContent = moi ? 'Cài đặt lần đầu' : 'Đăng nhập'; $('huongdan').textContent = moi ? 'Tạo tài khoản chủ quán. Mã cài đặt là mã MA_CAI_DAT bạn đặt trong Cloudflare. Mật khẩu cần ít nhất 8 ký tự.' : '';
  $('vao').querySelector('.nut').textContent = moi ? 'Tạo tài khoản chủ quán' : 'Đăng nhập'; };
 const guiForm = (f, viec) => f.addEventListener('submit', async e => { e.preventDefault(); const b = f.querySelector('.nut'), p = f.querySelector('.bao'); b.disabled = true; p.textContent = ''; try { p.textContent = await viec() || ''; } catch (e) { p.textContent = e.message; if (e.ma === 401) manVao(); } b.disabled = false; });
@@ -74,10 +74,11 @@ const keu = () => { if (!coChuong || !am) return; [0, .22, .44].forEach((t, i) =
 const veChuong = () => { $('chuong').textContent = coChuong ? 'Chuông: bật' : 'Bấm để bật chuông'; $('chuong').classList.toggle('tat', !coChuong); };
 $('chuong').addEventListener('click', async () => { coChuong = !coChuong; if (coChuong) { am ??= new AudioContext(); await am.resume(); keu(); } veChuong(); });
 let khoaMan; const giuSang = async () => { try { if (toi && !document.hidden) khoaMan = await navigator.wakeLock?.request('screen'); } catch {} };
+const veDay = p => { $('sapday').hidden = !(p >= 90); $('sapday').textContent = p >= 100 ? 'Chỗ lưu đơn đã đầy, web có thể không nhận được đơn mới. Báo ngay cho người làm web.' : `Chỗ lưu đơn đã đầy ${p}%. Báo người làm web xử lý sớm, đầy hẳn thì web không nhận được đơn mới.`; };
 let dangLay = false;
 const lay = async () => { if (!toi || dangLay) return; dangLay = true;
  try { const x = await goi('/api/quan/don?v=' + encodeURIComponent(ban)); $('matmang').hidden = true;
-  if (x.don && toi) { don = x.don; dangMo = x.mo; ban = x.v; homNay = x.v.split('.')[0]; veBang(); }
+  if (x.don && toi) { don = x.don; dangMo = x.mo; ban = x.v; homNay = x.v.split('.')[0]; veBang(); veDay(x.day); }
   const goiMoi = new Set(don.filter(d => d.nguon === 'khach').map(d => d.id)); if (daBiet && [...goiMoi].some(i => !daBiet.has(i))) keu(); daBiet = goiMoi; }
  catch (e) { if (e.ma === 401) manVao(); else if (e instanceof LoiMang) $('matmang').hidden = false; }
  dangLay = false; };

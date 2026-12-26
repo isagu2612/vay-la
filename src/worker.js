@@ -118,13 +118,14 @@ async function khach(r, db, duong, b, ip) {
 
 /* ---------- Nhân viên ---------- */
 const choQuan = d => { const {ip, dau, ...x} = d; return x; };
-async function quan(r, db, duong, b, toi, url) {
+async function quan(r, db, duong, b, toi, url, gioiHan) {
  const chuQuan = toi.vai === 'chu';
  if (duong === '/api/quan/don' && r.method === 'GET') {
   const t = Date.now(), ngay = ngayVN(t), {bien, mo: dangMo} = await docCai(db), v = `${ngay}.${bien}`;
   if (url.searchParams.get('v') === v) return tra({v});
-  const {results} = await db.prepare(`SELECT * FROM don WHERE tao > ? AND (ngay = ? OR (h = 0 AND l = 0)) ORDER BY id`).bind(t - 2 * 864e5, ngay).all();
-  return tra({v, mo: dangMo === '1', don: results.map(d => choQuan(mo(d)))});
+  const {results, meta} = await db.prepare(`SELECT * FROM don WHERE tao > ? AND (ngay = ? OR (h = 0 AND l = 0)) ORDER BY id`).bind(t - 2 * 864e5, ngay).all();
+  // day: kho dữ liệu đã đầy bao nhiêu phần trăm, chỉ chủ quán thấy
+  return tra({v, mo: dangMo === '1', don: results.map(d => choQuan(mo(d))), ...(chuQuan ? {day: Math.floor(meta.size_after / (gioiHan * 1e4))} : {})});
  }
  if (duong === '/api/quan/don' && r.method === 'POST') return tra(choQuan(await taoDon(db, b, {nguon: 'quan', nguoi: toi.ten})));
  if (duong === '/api/quan/mo' && r.method === 'POST') {
@@ -221,7 +222,7 @@ async function api(r, env, url) {
  if (duong === '/api/ra' && r.method === 'POST') { const c = docCookie(r); if (c) await db.prepare(`DELETE FROM phien WHERE bam = ?`).bind(await bam(c)).run(); return tra({ok: 1}, 200, {'set-cookie': cookie(url, '', 0)}); }
  if (/^\/api\/(quan|chu)\//.test(duong)) {
   const toi = await nguoiDung(r, db); if (!toi) throw new Loi(401, 'Cần đăng nhập.');
-  if (duong.startsWith('/api/quan/')) return quan(r, db, duong, b, toi, url);
+  if (duong.startsWith('/api/quan/')) return quan(r, db, duong, b, toi, url, +env.GIOI_HAN_MB || 500);
   if (toi.vai !== 'chu') throw new Loi(403, 'Chỉ chủ quán xem được.');
   return chuQuan(r, db, duong, b, toi, url);
  }
