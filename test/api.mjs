@@ -21,8 +21,7 @@ const nv = (await goi('/api/vao', {ten: 'tí', khoa: K('c')})).c; assert.ok(nv);
 
 // Chưa đăng nhập, hoặc là nhân viên, thì không xem được
 for (const d of ['/api/quan/don', '/api/chu/ngay', '/api/chu/nguoi']) ok((await goi(d)).ma, 401, d);
-for (const d of ['/api/chu/ngay', '/api/chu/nguoi', '/api/chu/nganhang']) ok((await goi(d, null, nv)).ma, 403, d);
-ok((await goi('/api/chu/nganhang', {stk: '123456', bin: '970436', nh: 'x', chu: 'x'}, nv)).ma, 403, 'nhân viên không đổi được tài khoản nhận tiền');
+for (const d of ['/api/chu/ngay', '/api/chu/nguoi']) ok((await goi(d, null, nv)).ma, 403, d);
 ok((await goi('/api/quan/mo', {mo: false}, nv, {origin: 'https://ke-gian.example'})).ma, 403, 'web lạ không gọi được');
 
 // Khách đặt: máy chủ tự tính tiền, gửi lại không tạo đơn trùng
@@ -39,37 +38,31 @@ for (const k of ['ip', 'lan', 'dau', 'v']) assert.ok(!(k in a.x), k);
 const xem = async i => (await goi('/api/quan/don/' + i, null, nv)).x, I = a.x.id;
 const bam = async (viec, h = {}, c = nv) => goi(`/api/quan/don/${I}/${viec}`, {v: (await xem(I)).v, ...h}, c);
 const ds = (await goi('/api/quan/don', null, nv)).x; ok(ds.don.length, 5); ok((await goi('/api/quan/don?v=' + ds.v, null, nv)).x, {v: ds.v}, 'không có gì mới thì trả gọn');
-ok((await bam('nhan')).x.nhan, 1); ok((await bam('lam')).x.l, 1); ok((await bam('thu', {loai: 'tm'})).x.pd, 93); ok((await bam('thu', {loai: 'tm'})).ma, 400, 'không thu hai lần');
+ok((await bam('nhan')).x.nhan, 1); ok((await bam('lam')).x.l, 1);
 
-// Khách gọi thêm vào đơn đã làm, đã thu
+// Khách gọi thêm vào đơn đã làm
 const lan = id(), them = {lan, mon: [{k: 'Trà dâu', n: 1, g: 'ngọt'}, {k: 'Trà kiwi nho xanh', n: 1}]};
-let t = await goi(`/api/don/${d1.ma}/them`, them); ok([t.x.s, t.x.pd, t.x.l, t.x.nhan], [151, 93, 0, 0]);
+let t = await goi(`/api/don/${d1.ma}/them`, them); ok([t.x.s, t.x.l, t.x.nhan], [151, 0, 0]);
 t = await goi(`/api/don/${d1.ma}/them`, them); ok(t.x.s, 151, 'gửi lại không cộng thêm');
 let q = await xem(I); ok(q.lm, {'Trà dâu': 2, 'Cá viên phần 30k': 1}); ok(q.tr, q.lm); ok(q.mon[0].c.length, 3);
-ok((await bam('thu', {loai: 'ck'})).x.pd, 151);
 
 // Hai người bấm cùng lúc: chỉ một người được
 const v = (await xem(I)).v, hai = await Promise.all([1, 2].map(() => goi(`/api/quan/don/${I}/lam`, {v}, nv))); ok(hai.map(x => x.ma).sort(), [200, 409]);
 
-// Bớt món, bỏ dấu đã thu, huỷ đều phải có lý do
+// Bớt món, huỷ đều phải có lý do
 const it = [{k: 'Trà dâu', n: 1}];
-ok((await bam('sua', {mon: it})).ma, 400); t = await bam('sua', {mon: it, ly: 'khách đổi ý'}); ok([t.x.s, t.x.pd], [29, 151]);
-ok((await bam('thu', {loai: 'tm'})).x.pd, 29, 'trả lại tiền thừa');
-ok((await bam('sua', {mon: [{k: 'Trà dâu', n: 2}]})).x.s, 58, 'thêm món không cần lý do'); ok((await bam('thu', {loai: 'tm'})).x.pd, 58);
-ok((await bam('thu', {bo: 1})).ma, 400); ok((await bam('thu', {bo: 1, ly: 'bấm nhầm'})).x.pd, 29);
+ok((await bam('sua', {mon: it})).ma, 400); t = await bam('sua', {mon: it, ly: 'khách đổi ý'}); ok(t.x.s, 29);
+ok((await bam('sua', {mon: [{k: 'Trà dâu', n: 2}]})).x.s, 58, 'thêm món không cần lý do');
 ok((await bam('huy')).ma, 400); ok((await bam('huy', {ly: 'khách bỏ đi'})).x.h, 1); ok((await bam('lam')).ma, 400);
 ok((await bam('khoiphuc')).ma, 403, 'nhân viên không khôi phục được'); ok((await bam('khoiphuc', {}, chu)).x.h, 0);
-ok((await goi(`/api/don/${d1.ma}`)).x.pd, 29);
+ok((await goi(`/api/don/${d1.ma}`)).x.s, 58); ok((await bam('thu', {loai: 'tm'})).ma, 404, 'không còn nút thu tiền');
 
-// Chủ quán xem ngày: tiền theo lần thu, có nhật ký cảnh báo
-const n = (await goi('/api/chu/ngay', null, chu)).x; ok(n.thu, {tm: 93 - 122 + 29 - 29, ck: 58}); ok(n.thu.tm + n.thu.ck, 29); ok(n.don.length, 5);
-ok(n.nhatky.filter(x => x.canh).map(x => x.viec).sort(), ['Bớt món', 'Bỏ dấu đã thu', 'Huỷ đơn', 'Trả lại tiền'].sort()); ok(n.nhatky.find(x => x.viec === 'Huỷ đơn').nguoi, 'tí');
+// Chủ quán xem ngày: có nhật ký cảnh báo
+const n = (await goi('/api/chu/ngay', null, chu)).x; ok(n.don.reduce((a, x) => a + x.s, 0), 58 + 40); ok(n.don.length, 5);
+ok(n.nhatky.filter(x => x.canh).map(x => x.viec).sort(), ['Bớt món', 'Huỷ đơn']); ok(n.nhatky.find(x => x.viec === 'Huỷ đơn').nguoi, 'tí');
 ok((await goi("/api/chu/ngay?d=2020-01-01'--", null, chu)).ma, 400);
 
-// Chuyển khoản, tạm ngưng nhận đơn
-const NH = {bin: '970436', nh: 'Vietcombank', stk: '0123456789', chu: 'Nguyen Van A'}; ok((await goi('/api/chu/nganhang', NH, chu)).x.chu, 'NGUYEN VAN A');
-ok((await goi('/api/quan/don', null, nv)).x.nganhang.stk, '0123456789'); ok('nganhang' in (await goi('/api/don/' + d1.ma)).x, false);
-for (const loai of ['toString', '', undefined]) ok((await bam('thu', {loai})).ma, 400, 'phải chọn tiền mặt hay chuyển khoản');
+// Tạm ngưng nhận đơn
 await goi('/api/quan/mo', {mo: false}, nv); ok((await goi('/api/don', don(it))).ma, 403); ok((await goi('/api/quan/don', don(it), nv)).x.nhan, 1, 'quán vẫn nhập đơn được');
 await goi('/api/quan/mo', {mo: true}, nv);
 let chan = 0; for (let i = 0; i < 32; i++) chan += (await goi('/api/don', don(it))).ma === 429; assert.ok(chan > 0, 'phải chặn đặt dồn dập');

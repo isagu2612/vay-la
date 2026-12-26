@@ -1,6 +1,6 @@
 // Trang khách đặt món. Nhân viên cũng dùng trang này để nhập hộ (/?ho=1) hoặc sửa đơn (/?sua=số).
 import {QUAN, MENU, MON, coMon, chonCua, tienMon, dongGhi, phuThu, hoa, tien} from './menu.js';
-import {$, esc, gio, goi, conNo, monBill, LoiMang} from './chung.js';
+import {$, esc, gio, goi, monBill, LoiMang} from './chung.js';
 
 const q = new URLSearchParams(location.search), suaId = /^\d+$/.test(q.get('sua') || '') ? q.get('sua') : '', quan = !!suaId || q.has('ho');
 const nho = (k, v) => { if (quan) return null; try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch {} return null; };
@@ -63,13 +63,9 @@ $('gui').addEventListener('click', async () => {
 
 /* ---- Theo dõi đơn của mình ---- */
 const tinhTrang = d => d.h ? ['huy', 'Quán đã huỷ đơn này'] : !d.nhan ? ['', 'Chờ quán xác nhận'] : !d.l ? ['', 'Quán đang làm món'] : ['xong', 'Xong rồi, mời bạn nhận món'];
-const phanTien = d => { const no = conNo(d);
- if (!no) return d.pd ? '<p class="tinh xong">✓ Đã thanh toán</p>' : '';
- if (no < 0) return `<p class="tinh">Quán sẽ trả lại bạn ${tien(-no)}</p>`;
- return `<p class="tinh">Trả ${tien(no)} tại quầy</p>`; };
 let veTruoc = '';
 const nhanDon = d => { cuaToi = d; nho('vayla-cuatoi', d.ma); $('xemdon').hidden = false; $('xemdon').textContent = `Đơn ${d.so}`;
- const [lop, chu] = tinhTrang(d), h = `<h2 id="tenbill">Đơn số ${d.so}</h2><p class="gio">${gio(d.tao)} · Quán gọi theo số này</p><p class="tinh ${lop}" role="status">${chu}</p>${phanTien(d)}${monBill({...d, tr: null, lm: null})}`;
+ const [lop, chu] = tinhTrang(d), h = `<h2 id="tenbill">Đơn số ${d.so}</h2><p class="gio">${gio(d.tao)} · Quán gọi theo số này</p><p class="tinh ${lop}" role="status">${chu}</p>${monBill({...d, tr: null, lm: null})}`;
  if (h !== veTruoc) $('giay').innerHTML = veTruoc = h;
  $('goithem').hidden = !d.themDuoc; ve(); };
 const moDon = () => { if (!$('theodoi').open) { $('theodoi').showModal(); $('giay').scrollTop = 0; $('giay').focus(); } };

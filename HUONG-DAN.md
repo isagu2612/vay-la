@@ -10,7 +10,7 @@
 2. **Đặt mã cài đặt:** Workers & Pages, chọn `vay-la`, Settings, Variables and Secrets, thêm một **Secret** tên `MA_CAI_DAT`, giá trị là một chuỗi dài tự nghĩ. Không gửi mã này cho ai, không ghi vào kho code.
 3. **Đưa code lên.** Lệnh deploy là `npx wrangler deploy`.
 4. **Tạo tài khoản chủ quán ngay:** mở `/quan`, nhập mã cài đặt, đặt tên và mật khẩu. Làm một lần, sau đó mã cài đặt hết tác dụng.
-5. Trong Cài đặt: thêm nhân viên, điền tài khoản ngân hàng rồi quét thử, in mã QR.
+5. Trong Cài đặt: thêm nhân viên, in mã QR dán ở bàn.
 
 ## Chạy thử trên máy
 
