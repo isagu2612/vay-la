@@ -1,6 +1,6 @@
 // Trang quán: nhân viên xem và xử lý đơn, chủ quán xem doanh thu và cài đặt.
 import {tien} from './menu.js';
-import {$, esc, gio, ngay, goi, LOAI, TT, conNo, monBill, LoiMang} from './chung.js';
+import {$, esc, gio, ngay, goi, TT, conNo, monBill, LoiMang} from './chung.js';
 import {veQR, vietQR} from './qr.js';
 
 let toi = null, don = [], ban = '', dangMo = true, tab = 'don', daBiet = null, homNay = '';
@@ -36,7 +36,7 @@ $('tab').addEventListener('click', e => { const b = e.target.closest('button'); 
 
 /* ---- Đơn ---- */
 const nutThu = d => { const no = conNo(d); return no > 0 ? `<button class="nut chua" data-v="thu">${d.pd ? 'Thu thêm' : 'Thu'} ${tien(no)}</button>` : no < 0 ? `<button class="nut chua" data-v="thu">Trả lại ${tien(-no)}</button>` : `<button class="nut roi" data-v="bothu">✓ Đã thu tiền</button>`; };
-const phieu = d => `<article class="phieu giay${d.nhan ? '' : ' moi'}" data-id="${d.id}"><h4>Đơn ${d.so} <small>${d.ngay === homNay ? '' : ngay(d.ngay).slice(0, 5) + ' '}${gio(d.tao)}</small></h4><div class="ai">${esc(d.ten)} · ${LOAI[d.loai]} · ${TT[d.tt]}</div>${d.h ? '<p class="loi">Đơn đã huỷ, còn phải trả lại tiền.</p>' : ''}${monBill(d)}
+const phieu = d => `<article class="phieu giay${d.nhan ? '' : ' moi'}" data-id="${d.id}"><h4>Đơn ${d.so} <small>${d.ngay === homNay ? '' : ngay(d.ngay).slice(0, 5) + ' '}${gio(d.tao)}</small></h4><div class="ai">${esc(d.ten)} · ${TT[d.tt]}</div>${d.h ? '<p class="loi">Đơn đã huỷ, còn phải trả lại tiền.</p>' : ''}${monBill(d)}
 <div class="hai">${d.h ? '' : d.nhan ? `<button class="nut ${d.l ? 'roi' : 'chua'}" data-v="lam">${d.l ? '✓ Đã làm' : d.lm ? 'Chưa làm món thêm' : 'Chưa làm'}</button>` : `<button class="nut" data-v="nhan">${d.tr ? 'Nhận món thêm' : 'Nhận đơn'}</button>`}${nutThu(d)}</div>
 ${d.h ? '' : `<div class="phu"><button class="lienket" data-v="sua">Sửa, thêm món</button><button class="lienket" data-v="huy">${d.nhan ? 'Huỷ đơn' : 'Từ chối'}</button></div>`}</article>`;
 const gonMon = d => d.mon.map(x => `${x.n} x ${x.k}`).join(', ');

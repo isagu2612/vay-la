@@ -5,7 +5,7 @@ const BANG = [
  // l: đã làm, pd: tiền đã thu, h: đã huỷ, lm: số món đã làm trước khi sửa, tr: số món trước khi thêm
  // v tăng mỗi lần đổi, để hai người bấm cùng lúc không đè lên nhau; dau là dấu của lần đổi gần nhất
  `CREATE TABLE IF NOT EXISTS don (id INTEGER PRIMARY KEY AUTOINCREMENT, ngay TEXT NOT NULL, so INTEGER NOT NULL, ma TEXT NOT NULL UNIQUE, tao INTEGER NOT NULL,
-  ten TEXT NOT NULL, loai TEXT NOT NULL, tt TEXT NOT NULL, mon TEXT NOT NULL, g TEXT NOT NULL DEFAULT '', s INTEGER NOT NULL, pd INTEGER NOT NULL DEFAULT 0,
+  ten TEXT NOT NULL, tt TEXT NOT NULL, mon TEXT NOT NULL, g TEXT NOT NULL DEFAULT '', s INTEGER NOT NULL, pd INTEGER NOT NULL DEFAULT 0,
   nhan INTEGER NOT NULL DEFAULT 0, l INTEGER NOT NULL DEFAULT 0, h INTEGER NOT NULL DEFAULT 0, lm TEXT, tr TEXT, nguon TEXT NOT NULL, ip TEXT, lan TEXT NOT NULL DEFAULT '[]',
   v INTEGER NOT NULL DEFAULT 1, dau TEXT, UNIQUE(ngay, so))`,
  `CREATE INDEX IF NOT EXISTS don_ip ON don(ip, tao)`,
@@ -32,7 +32,7 @@ const ngauNhien = () => hex(crypto.getRandomValues(new Uint8Array(32)));
 const ngayVN = ms => new Date(ms + 7 * 36e5).toISOString().slice(0, 10); // giờ Việt Nam
 const chu = (x, dai) => String(x ?? '').normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, dai);
 const soMon = ds => Object.fromEntries(ds.map(x => [x.k, x.n]));
-const LOAI = {'tai-quan': 'ngồi tại quán', 'mang-di': 'mang đi'}, TT = {tm: 'tiền mặt', ck: 'chuyển khoản'};
+const TT = {tm: 'tiền mặt', ck: 'chuyển khoản'};
 const tangBien = db => db.prepare(`UPDATE cai SET gt = gt + 1 WHERE k = 'bien'`);
 const docCai = async db => Object.fromEntries((await db.prepare(`SELECT k, gt FROM cai`).all()).results.map(x => [x.k, x.gt]));
 const mo = d => ({...d, mon: JSON.parse(d.mon), lm: d.lm && JSON.parse(d.lm), tr: d.tr && JSON.parse(d.tr)});
@@ -86,7 +86,7 @@ async function chanDo(db, k) { const x = await db.prepare(`SELECT dem, den FROM 
 const ghiSai = (db, k) => { const t = Date.now(); return db.prepare(`INSERT INTO saipass VALUES (?1, 1, ?2) ON CONFLICT(k) DO UPDATE SET dem = CASE WHEN den < ?3 THEN 1 ELSE dem + 1 END, den = ?2`).bind(k, t + 6e5, t).run(); };
 
 /* ---------- Khách ---------- */
-const choKhach = (d, cai) => ({ma: d.ma, so: d.so, id: d.id, ngay: d.ngay, tao: d.tao, ten: d.ten, loai: d.loai, tt: d.tt, mon: d.mon, g: d.g, s: d.s, pd: d.pd, nhan: d.nhan, l: d.l, h: d.h,
+const choKhach = (d, cai) => ({ma: d.ma, so: d.so, id: d.id, ngay: d.ngay, tao: d.tao, ten: d.ten, tt: d.tt, mon: d.mon, g: d.g, s: d.s, pd: d.pd, nhan: d.nhan, l: d.l, h: d.h,
  themDuoc: conThem(d), nganhang: d.tt === 'ck' && conNo(d) > 0 ? JSON.parse(cai.nganhang) : null});
 const conThem = d => !d.h && Date.now() - d.tao < 5 * 36e5;
 const LA_MA = /^[0-9a-f-]{36}$/;
@@ -98,12 +98,12 @@ async function taoDon(db, b, {nguon, ip, nguoi}) {
  const mon = sachMon(b.mon), ten = chu(b.ten, 30);
  if (!mon) throw new Loi(400, 'Có món không còn trong menu. Tải lại trang rồi chọn lại.');
  if (!ten) throw new Loi(400, 'Chưa có tên để quán gọi.');
- if (!Object.hasOwn(LOAI, b.loai) || !Object.hasOwn(TT, b.tt)) throw new Loi(400, 'Chọn chỗ dùng và cách trả tiền.');
+ if (!Object.hasOwn(TT, b.tt)) throw new Loi(400, 'Chọn cách trả tiền.');
  const t = Date.now(), ngay = ngayVN(t), s = mon.reduce((a, x) => a + x.t, 0), nhan = nguon === 'quan' ? 1 : 0;
  await db.batch([
-  db.prepare(`INSERT INTO don (ngay, so, ma, tao, ten, loai, tt, mon, g, s, nhan, nguon, ip) SELECT ?1, COALESCE(MAX(so), 0) + 1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12 FROM don WHERE ngay = ?1`)
-   .bind(ngay, b.ma, t, ten, b.loai, b.tt, JSON.stringify(mon), chu(b.g, 200), s, nhan, nguon, ip || null),
-  db.prepare(`INSERT INTO nhatky (ngay, luc, nguoi, don, so, viec, ct) SELECT ngay, tao, ?, id, so, 'Đặt đơn', ? FROM don WHERE ma = ?`).bind(nguoi, `${tien(s)}, ${LOAI[b.loai]}, ${TT[b.tt]}`, b.ma),
+  db.prepare(`INSERT INTO don (ngay, so, ma, tao, ten, tt, mon, g, s, nhan, nguon, ip) SELECT ?1, COALESCE(MAX(so), 0) + 1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11 FROM don WHERE ngay = ?1`)
+   .bind(ngay, b.ma, t, ten, b.tt, JSON.stringify(mon), chu(b.g, 200), s, nhan, nguon, ip || null),
+  db.prepare(`INSERT INTO nhatky (ngay, luc, nguoi, don, so, viec, ct) SELECT ngay, tao, ?, id, so, 'Đặt đơn', ? FROM don WHERE ma = ?`).bind(nguoi, `${tien(s)}, ${TT[b.tt]}`, b.ma),
   tangBien(db),
  ]);
  return layDon(db, 'ma', b.ma);

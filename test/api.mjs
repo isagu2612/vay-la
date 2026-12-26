@@ -7,7 +7,7 @@ const goi = async (d, b, c = '', h = {}) => {
  return {ma: r.status, x: await r.json(), c: r.headers.get('set-cookie')?.split(';')[0], ck: r.headers.get('set-cookie')};
 };
 const K = s => s.repeat(64).slice(0, 64), id = () => crypto.randomUUID();
-const don = (mon, h = {}) => ({ma: id(), ten: 'Lan', loai: 'mang-di', tt: 'tm', g: '', mon, ...h});
+const don = (mon, h = {}) => ({ma: id(), ten: 'Lan', tt: 'tm', g: '', mon, ...h});
 
 // Cài đặt và đăng nhập
 ok((await goi('/api/toi')).x, {toi: null, moi: true});
@@ -33,7 +33,7 @@ const song = await Promise.all([1, 2, 3, 4].map(() => goi('/api/don', don([{k: '
 ok(song.map(x => x.x.so).sort(), [2, 3, 4, 5], 'đặt cùng lúc không trùng số');
 for (const m of [[], [{k: 'Món lạ', n: 1}], [{k: 'Trà dâu', n: 0}], [{k: 'Trà dâu', n: 1.5}], [{k: 'Trà dâu', n: -3}], [{k: 'toString', n: 1}], [{k: 'Trà dâu', n: 1}, {k: 'Trà dâu', n: 1}]]) ok((await goi('/api/don', don(m))).ma, 400, JSON.stringify(m));
 ok((await goi('/api/don', don([{k: 'Trà dâu', n: 1}], {ten: ' '}))).ma, 400);
-ok((await goi('/api/don', don([{k: 'Trà dâu', n: 1}], {loai: 'toString'}))).ma, 400);
+ok((await goi('/api/don', don([{k: 'Trà dâu', n: 1}], {tt: 'toString'}))).ma, 400);
 ok((await goi('/api/don/' + id())).ma, 404);
 for (const k of ['ip', 'lan', 'dau', 'v']) assert.ok(!(k in a.x), k);
 
