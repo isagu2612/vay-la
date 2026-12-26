@@ -62,7 +62,7 @@ $('gui').addEventListener('click', async () => {
 });
 
 /* ---- Theo dõi đơn của mình ---- */
-const tinhTrang = d => d.h ? ['huy', 'Quán đã huỷ đơn này'] : !d.nhan ? ['', 'Chờ quán xác nhận'] : !d.l ? ['', 'Quán đang làm món'] : ['xong', 'Xong rồi, mời bạn nhận món'];
+const tinhTrang = d => d.h ? ['huy', 'Quán đã huỷ đơn này'] : !d.l ? ['', 'Quán đã nhận đơn, đang làm món'] : ['xong', 'Xong rồi, mời bạn nhận món'];
 let veTruoc = '';
 const nhanDon = d => { cuaToi = d; nho('vayla-cuatoi', d.ma); $('xemdon').hidden = false; $('xemdon').textContent = `Đơn ${d.so}`;
  const [lop, chu] = tinhTrang(d), h = `<h2 id="tenbill">Đơn số ${d.so}</h2><p class="gio">${gio(d.tao)} · Quán gọi theo số này</p><p class="tinh ${lop}" role="status">${chu}</p>${monBill({...d, tr: null, lm: null})}`;

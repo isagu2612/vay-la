@@ -26,7 +26,7 @@ ok((await goi('/api/quan/mo', {mo: false}, nv, {origin: 'https://ke-gian.example
 
 // Khách đặt: máy chủ tự tính tiền, gửi lại không tạo đơn trùng
 const d1 = don([{k: 'Trà dâu', n: 2, c: [['Ít đá']], g: '<b>x', t: 1}, {k: 'Cá viên phần 30k', n: 1, c: [['Sốt mắm']]}]);
-const a = await goi('/api/don', d1); ok(a.ma, 200); ok(a.x.s, 93); ok(a.x.so, 1); ok(a.x.nhan, 0);
+const a = await goi('/api/don', d1); ok(a.ma, 200); ok(a.x.s, 93); ok(a.x.so, 1); ok('nhan' in a.x, false);
 ok((await goi('/api/don', d1)).x.id, a.x.id);
 const song = await Promise.all([1, 2, 3, 4].map(() => goi('/api/don', don([{k: 'Xúc xích', n: 1}]))));
 ok(song.map(x => x.x.so).sort(), [2, 3, 4, 5], 'đặt cùng lúc không trùng số');
@@ -38,11 +38,11 @@ for (const k of ['ip', 'lan', 'dau', 'v']) assert.ok(!(k in a.x), k);
 const xem = async i => (await goi('/api/quan/don/' + i, null, nv)).x, I = a.x.id;
 const bam = async (viec, h = {}, c = nv) => goi(`/api/quan/don/${I}/${viec}`, {v: (await xem(I)).v, ...h}, c);
 const ds = (await goi('/api/quan/don', null, nv)).x; ok(ds.don.length, 5); ok((await goi('/api/quan/don?v=' + ds.v, null, nv)).x, {v: ds.v}, 'không có gì mới thì trả gọn');
-ok((await bam('nhan')).x.nhan, 1); ok((await bam('lam')).x.l, 1);
+ok((await bam('nhan')).ma, 404, 'không còn bước nhận đơn'); ok((await xem(I)).goi, 1); ok((await bam('lam')).x.l, 1); ok((await xem(I)).goi, 1);
 
 // Khách gọi thêm vào đơn đã làm
 const lan = id(), them = {lan, mon: [{k: 'Trà dâu', n: 1, g: 'ngọt'}, {k: 'Trà kiwi nho xanh', n: 1}]};
-let t = await goi(`/api/don/${d1.ma}/them`, them); ok([t.x.s, t.x.l, t.x.nhan], [151, 0, 0]);
+let t = await goi(`/api/don/${d1.ma}/them`, them); ok([t.x.s, t.x.l], [151, 0]); ok((await xem(I)).goi, 2, 'gọi thêm thì chuông kêu');
 t = await goi(`/api/don/${d1.ma}/them`, them); ok(t.x.s, 151, 'gửi lại không cộng thêm');
 let q = await xem(I); ok(q.lm, {'Trà dâu': 2, 'Cá viên phần 30k': 1}); ok(q.tr, q.lm); ok(q.mon[0].c.length, 3);
 
@@ -63,7 +63,7 @@ ok(n.nhatky.filter(x => x.canh).map(x => x.viec).sort(), ['Bớt món', 'Huỷ �
 ok((await goi("/api/chu/ngay?d=2020-01-01'--", null, chu)).ma, 400);
 
 // Tạm ngưng nhận đơn
-await goi('/api/quan/mo', {mo: false}, nv); ok((await goi('/api/don', don(it))).ma, 403); ok((await goi('/api/quan/don', don(it), nv)).x.nhan, 1, 'quán vẫn nhập đơn được');
+await goi('/api/quan/mo', {mo: false}, nv); ok((await goi('/api/don', don(it))).ma, 403); ok((await goi('/api/quan/don', don(it), nv)).x.goi, 0, 'quán vẫn nhập đơn được');
 await goi('/api/quan/mo', {mo: true}, nv);
 let chan = 0; for (let i = 0; i < 32; i++) chan += (await goi('/api/don', don(it))).ma === 429; assert.ok(chan > 0, 'phải chặn đặt dồn dập');
 

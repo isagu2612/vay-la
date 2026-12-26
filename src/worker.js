@@ -6,7 +6,7 @@ const BANG = [
  // v tăng mỗi lần đổi, để hai người bấm cùng lúc không đè lên nhau; dau là dấu của lần đổi gần nhất
  `CREATE TABLE IF NOT EXISTS don (id INTEGER PRIMARY KEY AUTOINCREMENT, ngay TEXT NOT NULL, so INTEGER NOT NULL, ma TEXT NOT NULL UNIQUE, tao INTEGER NOT NULL,
   mon TEXT NOT NULL, g TEXT NOT NULL DEFAULT '', s INTEGER NOT NULL,
-  nhan INTEGER NOT NULL DEFAULT 0, l INTEGER NOT NULL DEFAULT 0, h INTEGER NOT NULL DEFAULT 0, lm TEXT, tr TEXT, nguon TEXT NOT NULL, ip TEXT, lan TEXT NOT NULL DEFAULT '[]',
+  l INTEGER NOT NULL DEFAULT 0, h INTEGER NOT NULL DEFAULT 0, lm TEXT, tr TEXT, nguon TEXT NOT NULL, ip TEXT, lan TEXT NOT NULL DEFAULT '[]',
   v INTEGER NOT NULL DEFAULT 1, dau TEXT, UNIQUE(ngay, so))`,
  `CREATE INDEX IF NOT EXISTS don_ip ON don(ip, tao)`,
  `CREATE INDEX IF NOT EXISTS don_tao ON don(tao)`,
@@ -37,7 +37,7 @@ const layDon = async (db, cot, gt) => { const d = await db.prepare(`SELECT * FRO
 const ghiSo = (db, nguoi, viec, ct = '', canh = 0) => { const t = Date.now(); return db.prepare(`INSERT INTO nhatky (ngay, luc, nguoi, viec, ct, canh) VALUES (?,?,?,?,?,?)`).bind(ngayVN(t), t, nguoi, viec, ct, canh); };
 
 // Đổi một đơn. Đơn và nhật ký cùng ghi hoặc cùng không.
-const COT = new Set(['mon', 'g', 's', 'nhan', 'l', 'h', 'lm', 'tr', 'lan']);
+const COT = new Set(['mon', 'g', 's', 'l', 'h', 'lm', 'tr', 'lan']);
 async function doiDon(db, d, doi, nguoi, viec, ct = '', canh = 0) {
  const t = Date.now(), dau = crypto.randomUUID(), k = Object.keys(doi).filter(x => COT.has(x));
  const gt = k.map(x => doi[x] !== null && typeof doi[x] === 'object' ? JSON.stringify(doi[x]) : doi[x]);
@@ -81,7 +81,7 @@ async function chanDo(db, k) { const x = await db.prepare(`SELECT dem, den FROM 
 const ghiSai = (db, k) => { const t = Date.now(); return db.prepare(`INSERT INTO saipass VALUES (?1, 1, ?2) ON CONFLICT(k) DO UPDATE SET dem = CASE WHEN den < ?3 THEN 1 ELSE dem + 1 END, den = ?2`).bind(k, t + 6e5, t).run(); };
 
 /* ---------- Khách ---------- */
-const choKhach = d => ({ma: d.ma, so: d.so, id: d.id, ngay: d.ngay, tao: d.tao, mon: d.mon, g: d.g, s: d.s, nhan: d.nhan, l: d.l, h: d.h, themDuoc: conThem(d)});
+const choKhach = d => ({ma: d.ma, so: d.so, id: d.id, ngay: d.ngay, tao: d.tao, mon: d.mon, g: d.g, s: d.s, l: d.l, h: d.h, themDuoc: conThem(d)});
 const conThem = d => !d.h && Date.now() - d.tao < 5 * 36e5;
 const LA_MA = /^[0-9a-f-]{36}$/;
 
@@ -91,10 +91,10 @@ async function taoDon(db, b, {nguon, ip, nguoi}) {
  if (cu) return mo(cu); // mạng chập chờn, gửi lại cùng một đơn thì không tạo thêm
  const mon = sachMon(b.mon);
  if (!mon) throw new Loi(400, 'Có món không còn trong menu. Tải lại trang rồi chọn lại.');
- const t = Date.now(), ngay = ngayVN(t), s = mon.reduce((a, x) => a + x.t, 0), nhan = nguon === 'quan' ? 1 : 0;
+ const t = Date.now(), ngay = ngayVN(t), s = mon.reduce((a, x) => a + x.t, 0);
  await db.batch([
-  db.prepare(`INSERT INTO don (ngay, so, ma, tao, mon, g, s, nhan, nguon, ip) SELECT ?1, COALESCE(MAX(so), 0) + 1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9 FROM don WHERE ngay = ?1`)
-   .bind(ngay, b.ma, t, JSON.stringify(mon), chu(b.g, 200), s, nhan, nguon, ip || null),
+  db.prepare(`INSERT INTO don (ngay, so, ma, tao, mon, g, s, nguon, ip) SELECT ?1, COALESCE(MAX(so), 0) + 1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 FROM don WHERE ngay = ?1`)
+   .bind(ngay, b.ma, t, JSON.stringify(mon), chu(b.g, 200), s, nguon, ip || null),
   db.prepare(`INSERT INTO nhatky (ngay, luc, nguoi, don, so, viec, ct) SELECT ngay, tao, ?, id, so, 'Đặt đơn', ? FROM don WHERE ma = ?`).bind(nguoi, tien(s), b.ma),
   tangBien(db),
  ]);
@@ -129,7 +129,7 @@ async function khach(r, db, duong, b, ip) {
     y.n += x.n; y.c = [...y.c, ...x.c]; y.t += x.t; y.g = [y.g, x.g && 'Gọi thêm: ' + x.g].filter(Boolean).join('; ').slice(0, 300);
    }
    const g = [d.g, chu(b.g, 200)].filter(Boolean).join('; ').slice(0, 500);
-   try { await doiDon(db, d, {...sauSua(d, mon), g, nhan: 0, lan: [...lan, b.lan]}, 'Khách', 'Gọi thêm', soSanh(d.mon, mon).chu); }
+   try { await doiDon(db, d, {...sauSua(d, mon), g, lan: [...lan, b.lan]}, 'Khách', 'Gọi thêm', soSanh(d.mon, mon).chu); }
    catch (e) { if (e.ma === 409 && i < 4) continue; throw e; }
    return tra(choKhach(await layDon(db, 'id', d.id)));
   }
@@ -138,7 +138,8 @@ async function khach(r, db, duong, b, ip) {
 }
 
 /* ---------- Nhân viên ---------- */
-const choQuan = d => { const {ip, lan, dau, ...x} = d; return x; };
+// goi: số lần khách tự gửi món, tăng lên thì trang quán kêu chuông
+const choQuan = d => { const {ip, lan, dau, ...x} = d; return {...x, goi: (d.nguon === 'khach') + JSON.parse(lan).length}; };
 async function quan(r, db, duong, b, toi, url) {
  const chuQuan = toi.vai === 'chu';
  if (duong === '/api/quan/don' && r.method === 'GET') {
@@ -160,8 +161,7 @@ async function quan(r, db, duong, b, toi, url) {
  const ly = chu(b.ly, 200), canLy = () => { if (ly.length < 3) throw new Loi(400, 'Ghi lý do trước đã.'); };
  const viec = m[2];
  if (d.h && viec !== 'khoiphuc') throw new Loi(400, 'Đơn này đã huỷ.');
- if (viec === 'nhan') await doiDon(db, d, {nhan: 1}, toi.ten, 'Nhận đơn');
- else if (viec === 'lam') await doiDon(db, d, {l: d.l ? 0 : 1, nhan: 1}, toi.ten, d.l ? 'Bỏ dấu đã làm' : 'Đã làm xong');
+ if (viec === 'lam') await doiDon(db, d, {l: d.l ? 0 : 1}, toi.ten, d.l ? 'Bỏ dấu đã làm' : 'Đã làm xong');
  else if (viec === 'huy') { canLy(); await doiDon(db, d, {h: 1}, toi.ten, 'Huỷ đơn', `${tien(d.s)}. Lý do: ${ly}`, 1); }
  else if (viec === 'khoiphuc') {
   if (!chuQuan) throw new Loi(403, 'Chỉ chủ quán khôi phục được đơn đã huỷ.');
@@ -171,7 +171,7 @@ async function quan(r, db, duong, b, toi, url) {
   const moi = sachMon(b.mon); if (!moi) throw new Loi(400, 'Có món không còn trong menu. Tải lại trang rồi chọn lại.');
   const mon = [...moi, ...d.mon.filter(x => !coMon(x.k))], doi = sauSua(d, mon), ss = soSanh(d.mon, mon), giam = ss.bot || doi.s < d.s;
   if (giam) canLy();
-  await doiDon(db, d, {...doi, g: chu(b.g, 500), nhan: 1}, toi.ten, giam ? 'Bớt món' : 'Sửa đơn', `${ss.chu}. ${tien(d.s)} thành ${tien(doi.s)}${giam ? `. Lý do: ${ly}` : ''}`, giam ? 1 : 0);
+  await doiDon(db, d, {...doi, g: chu(b.g, 500)}, toi.ten, giam ? 'Bớt món' : 'Sửa đơn', `${ss.chu}. ${tien(d.s)} thành ${tien(doi.s)}${giam ? `. Lý do: ${ly}` : ''}`, giam ? 1 : 0);
  } else throw new Loi(404, 'Không có trang này.');
  return tra(choQuan(await layDon(db, 'id', d.id)));
 }

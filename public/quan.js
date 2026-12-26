@@ -35,29 +35,37 @@ const moTab = t => { tab = t; for (const x of ['don', 'so', 'cai']) $('t-' + x).
 $('tab').addEventListener('click', e => { const b = e.target.closest('button'); if (b) moTab(b.dataset.tab); });
 
 /* ---- Đơn ---- */
-const phieu = d => `<article class="phieu giay${d.nhan ? '' : ' moi'}" data-id="${d.id}"><h4>Đơn ${d.so} <small>${d.ngay === homNay ? '' : ngay(d.ngay).slice(0, 5) + ' '}${gio(d.tao)}</small></h4>${monBill(d)}
-${d.nhan ? `<button class="nut ${d.l ? 'roi' : 'chua'}" data-v="lam">${d.l ? '✓ Đã làm' : d.lm ? 'Chưa làm món thêm' : 'Chưa làm'}</button>` : `<button class="nut" data-v="nhan">${d.tr ? 'Nhận món thêm' : 'Nhận đơn'}</button>`}
-<div class="phu"><button class="lienket" data-v="sua">Sửa, thêm món</button><button class="lienket" data-v="huy">${d.nhan ? 'Huỷ đơn' : 'Từ chối'}</button></div></article>`;
+const phieu = d => `<article class="phieu giay" data-id="${d.id}"><h4>Đơn ${d.so} <small>${d.ngay === homNay ? '' : ngay(d.ngay).slice(0, 5) + ' '}${gio(d.tao)}</small></h4>${monBill(d)}
+<div class="truot"><span>${d.lm ? 'Xong món thêm thì trượt' : 'Làm xong thì trượt'}</span><button aria-label="Đơn ${d.so} đã làm xong">✓</button></div>
+<div class="phu"><button class="lienket" data-v="sua">Sửa, thêm món</button><button class="lienket" data-v="huy">Huỷ đơn</button></div></article>`;
 const gonMon = d => d.mon.map(x => `${x.n} x ${x.k}`).join(', ');
-const veBang = () => { const nhom = [['Chờ xác nhận', don.filter(d => !d.h && !d.nhan), 'gap'], ['Đang làm', don.filter(d => !d.h && d.nhan && !d.l)]], xong = don.filter(d => d.h || d.nhan && d.l).reverse();
- $('bang').innerHTML = (nhom.some(n => n[1].length) ? '' : '<p>Không có đơn nào đang chờ. Đơn mới sẽ tự hiện ở đây.</p>') + nhom.filter(n => n[1].length).map(([t, ds, l = '']) => `<h3 class="${l}">${t} <b>${ds.length}</b></h3><div class="luoi">${ds.map(phieu).join('')}</div>`).join('')
+const veBang = () => { if (keo) return; const lam = don.filter(d => !d.h && !d.l), xong = don.filter(d => d.h || d.l).reverse();
+ $('bang').innerHTML = (lam.length ? `<h3 class="gap">Cần làm <b>${lam.length}</b></h3><div class="luoi">${lam.map(phieu).join('')}</div>` : '<p>Không có đơn nào đang chờ. Đơn mới sẽ tự hiện ở đây.</p>')
   + (xong.length ? `<h3>Đã xong <b>${xong.length}</b></h3><ul class="gon">${xong.map(d => `<li data-id="${d.id}"${d.h ? ' class="huy"' : ''}><div><b>Đơn ${d.so} · ${gio(d.tao)} · ${tien(d.s)}</b><small>${esc(gonMon(d))}</small></div>${d.h ? toi.vai === 'chu' ? '<button class="lienket" data-v="khoiphuc">Khôi phục</button>' : 'Đã huỷ' : '<button class="lienket" data-v="lam">Bỏ đã làm</button><button class="lienket" data-v="sua">Sửa, thêm món</button><button class="lienket" data-v="huy">Huỷ</button>'}</li>`).join('')}</ul>` : '');
- const cho = nhom[0][1].length; document.title = (cho ? `(${cho}) ` : '') + 'Quản lý đơn - Vậy Là...'; $('mo').textContent = dangMo ? 'Đang nhận đơn' : 'Đang ngưng nhận đơn'; $('mo').classList.toggle('tat', !dangMo); };
+ const cho = lam.length; document.title = (cho ? `(${cho}) ` : '') + 'Quản lý đơn - Vậy Là...'; $('mo').textContent = dangMo ? 'Đang nhận đơn' : 'Đang ngưng nhận đơn'; $('mo').classList.toggle('tat', !dangMo); };
 
-const dangLam = new Set();
-$('bang').addEventListener('click', async e => { const b = e.target.closest('button[data-v]'); if (!b) return; const id = +b.closest('[data-id]').dataset.id, d = don.find(x => x.id === id), v = b.dataset.v; if (!d || dangLam.has(id)) return;
- if (v === 'sua') { location.href = '/?sua=' + id; return; }
- const x = {};
- if (v === 'huy') { const k = await hoi({ten: `Huỷ Đơn ${d.so}`, chu: 'Đơn huỷ vẫn được lưu lại và chủ quán sẽ thấy.', nhap: 'Lý do', nut: [['Huỷ đơn', 'ok', 'tat']]}); if (!k) return; x.ly = k.nhap; }
- dangLam.add(id); b.disabled = true;
+const dangLam = new Set(); let keo = null; // keo: thanh đang được trượt, lúc đó không vẽ lại bảng
+const gui = async (id, v, x = {}) => { const d = don.find(y => y.id === id); if (!d || dangLam.has(id)) return; dangLam.add(id);
  try { const m = await goi(`/api/quan/don/${id}/${v}`, {v: d.v, ...x}); don = don.map(y => y.id === id ? m : y); }
  catch (e) { if (e.ma === 401) return manVao(); baoLoi(e.message); if (e.ma === 409) ban = ''; }
  finally { dangLam.delete(id); if (toi) veBang(); }
- lay(); });
+ lay(); };
+// Trượt gần hết thanh mới tính là xong, thả giữa chừng thì nút chạy về
+const xongDon = t => { t.classList.add('xong'); t.style.setProperty('--x', t.clientWidth - t.lastChild.offsetWidth - 8 + 'px'); const id = +t.closest('[data-id]').dataset.id; setTimeout(() => gui(id, 'lam'), 250); };
+$('bang').addEventListener('pointerdown', e => { const b = e.target.closest('.truot button'), t = b?.parentNode; if (!b || keo || e.button || t.classList.contains('xong')) return; b.setPointerCapture(e.pointerId); keo = {t, x: e.clientX, dai: t.clientWidth - b.offsetWidth - 8, di: 0}; t.classList.add('keo'); });
+$('bang').addEventListener('pointermove', e => { if (!keo) return; keo.di = Math.max(0, Math.min(keo.dai, e.clientX - keo.x)); keo.t.style.setProperty('--x', keo.di + 'px'); });
+const tha = e => { if (!keo) return; const {t, di, dai} = keo; keo = null; t.classList.remove('keo'); if (e.type === 'pointerup' && di > dai * .8) xongDon(t); else { t.style.setProperty('--x', '0px'); setTimeout(veBang, 250); } };
+$('bang').addEventListener('pointerup', tha); $('bang').addEventListener('pointercancel', tha);
+$('bang').addEventListener('click', async e => { const n = e.target.closest('.truot button'); if (n && !e.detail && !n.parentNode.classList.contains('xong')) return xongDon(n.parentNode); // bàn phím
+ const b = e.target.closest('button[data-v]'); if (!b) return; const id = +b.closest('[data-id]').dataset.id, d = don.find(x => x.id === id), v = b.dataset.v; if (!d || dangLam.has(id)) return;
+ if (v === 'sua') { location.href = '/?sua=' + id; return; }
+ const x = {};
+ if (v === 'huy') { const k = await hoi({ten: `Huỷ Đơn ${d.so}`, chu: 'Đơn huỷ vẫn được lưu lại và chủ quán sẽ thấy.', nhap: 'Lý do', nut: [['Huỷ đơn', 'ok', 'tat']]}); if (!k) return; x.ly = k.nhap; }
+ b.disabled = true; gui(id, v, x); });
 $('mo').addEventListener('click', async () => { if (dangMo && !await hoi({ten: 'Ngưng nhận đơn?', chu: 'Khách quét mã sẽ thấy báo quán tạm ngưng. Quán vẫn tự nhập đơn được.', nut: [['Ngưng nhận', 'ok', 'tat']]})) return; try { await goi('/api/quan/mo', {mo: !dangMo}); lay(); } catch (e) { baoLoi(e.message); } });
 
 /* ---- Tự cập nhật và chuông ---- */
-let am, coChuong = false, nhip = 0;
+let am, coChuong = false;
 const keu = () => { if (!coChuong || !am) return; [0, .22, .44].forEach((t, i) => { const o = am.createOscillator(), g = am.createGain(); o.frequency.value = [880, 1175, 1568][i]; g.gain.setValueAtTime(.0001, am.currentTime + t); g.gain.exponentialRampToValueAtTime(.5, am.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, am.currentTime + t + .35); o.connect(g).connect(am.destination); o.start(am.currentTime + t); o.stop(am.currentTime + t + .4); }); };
 const veChuong = () => { $('chuong').textContent = coChuong ? 'Chuông: bật' : 'Bấm để bật chuông'; $('chuong').classList.toggle('tat', !coChuong); };
 $('chuong').addEventListener('click', async () => { coChuong = !coChuong; if (coChuong) { am ??= new AudioContext(); await am.resume(); keu(); } veChuong(); });
@@ -66,7 +74,7 @@ let dangLay = false;
 const lay = async () => { if (!toi || dangLay) return; dangLay = true;
  try { const x = await goi('/api/quan/don?v=' + encodeURIComponent(ban)); $('matmang').hidden = true;
   if (x.don && toi) { don = x.don; dangMo = x.mo; ban = x.v; homNay = x.v.split('.')[0]; veBang(); }
-  const cho = new Set(don.filter(d => !d.h && !d.nhan).map(d => d.id + '.' + d.v)); if (daBiet && [...cho].some(i => !daBiet.has(i))) { keu(); nhip = 0; } else if (cho.size && ++nhip % 4 === 0) keu(); daBiet = cho; }
+  const goiMoi = new Set(don.filter(d => d.goi).map(d => d.id + '.' + d.goi)); if (daBiet && [...goiMoi].some(i => !daBiet.has(i))) keu(); daBiet = goiMoi; }
  catch (e) { if (e.ma === 401) manVao(); else if (e instanceof LoiMang) $('matmang').hidden = false; }
  dangLay = false; };
 setInterval(lay, 4000);
