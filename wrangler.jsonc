@@ -6,7 +6,7 @@
   // Sức chứa của D1, tính bằng MB: gói miễn phí 500, gói trả phí 10000. Đầy 90% thì trang quán báo cho chủ quán
   "vars": { "GIOI_HAN_MB": 500 },
   "d1_databases": [
-    // Dán mã (Database ID) của D1 vào đây khi đưa lên Cloudflare
-    { "binding": "DB", "database_name": "vay-la", "database_id": "00000000-0000-0000-0000-000000000000" }
+    // Mã (Database ID) của D1 tên vay-la trên Cloudflare
+    { "binding": "DB", "database_name": "vay-la", "database_id": "f67dfb2f-9e8c-4a69-bbf6-defd1ee26503" }
   ]
 }
