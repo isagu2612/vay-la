@@ -5,7 +5,6 @@ export const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0
 const gioVN = new Intl.DateTimeFormat('vi-VN', {timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
 export const gio = ms => gioVN.format(ms);
 export const ngay = s => s.split('-').reverse().join('/');
-export const TT = {tm: 'Tiền mặt', ck: 'Chuyển khoản'};
 export const conNo = d => (d.h ? 0 : d.s) - d.pd;
 
 export class LoiMang extends Error {}

@@ -1,15 +1,15 @@
 // Trang quán: nhân viên xem và xử lý đơn, chủ quán xem doanh thu và cài đặt.
 import {tien} from './menu.js';
-import {$, esc, gio, ngay, goi, TT, conNo, monBill, LoiMang} from './chung.js';
-import {veQR, vietQR} from './qr.js';
+import {$, esc, gio, ngay, goi, conNo, monBill, LoiMang} from './chung.js';
+import {veQR, vietQR, noiDung} from './qr.js';
 
-let toi = null, don = [], ban = '', dangMo = true, tab = 'don', daBiet = null, homNay = '';
+let toi = null, don = [], ban = '', dangMo = true, nganHang = {}, tab = 'don', daBiet = null, homNay = '';
 
 /* ---- Hộp hỏi và thông báo ---- */
 let henLoi; const baoLoi = s => { $('loinhan').textContent = s; $('loinhan').hidden = false; clearTimeout(henLoi); henLoi = setTimeout(() => $('loinhan').hidden = true, 6000); };
 // nut: [[chữ, giá trị, lớp]]; nhap: nhãn ô nhập; trả về {chon, nhap} hoặc null
-const hoi = ({ten, chu = '', nhap, kieu = 'text', it = 3, nut}) => new Promise(xong => {
- const d = $('hoi'); $('hoiten').textContent = ten; $('hoichu').textContent = chu; $('hoio').hidden = !nhap; $('hoinhan').textContent = nhap || ''; $('hoinhap').value = ''; $('hoinhap').type = kieu; $('hoinhap').autocomplete = kieu === 'password' ? 'new-password' : 'off'; $('hoibao').textContent = '';
+const hoi = ({ten, chu = '', qr = '', nhap, kieu = 'text', it = 3, nut}) => new Promise(xong => {
+ const d = $('hoi'); $('hoiten').textContent = ten; $('hoichu').textContent = chu; $('hoiqr').innerHTML = qr; $('hoio').hidden = !nhap; $('hoinhan').textContent = nhap || ''; $('hoinhap').value = ''; $('hoinhap').type = kieu; $('hoinhap').autocomplete = kieu === 'password' ? 'new-password' : 'off'; $('hoibao').textContent = '';
  $('hoinut').innerHTML = [...nut, ['Thôi', '', 'nhat']].map(([c, v, l = '']) => `<button class="nut ${l}" value="${v}">${esc(c)}</button>`).join('');
  const chon = v => { if (v && nhap && $('hoinhap').value.trim().length < it) { $('hoibao').textContent = `Cần ít nhất ${it} ký tự.`; $('hoinhap').focus(); return; } const kq = v ? {chon: v, nhap: $('hoinhap').value} : null; $('hoinhap').value = ''; d.close(); xong(kq); };
  $('hoinut').onclick = e => { const b = e.target.closest('button'); if (b) chon(b.value); };
@@ -36,7 +36,7 @@ $('tab').addEventListener('click', e => { const b = e.target.closest('button'); 
 
 /* ---- Đơn ---- */
 const nutThu = d => { const no = conNo(d); return no > 0 ? `<button class="nut chua" data-v="thu">${d.pd ? 'Thu thêm' : 'Thu'} ${tien(no)}</button>` : no < 0 ? `<button class="nut chua" data-v="thu">Trả lại ${tien(-no)}</button>` : `<button class="nut roi" data-v="bothu">✓ Đã thu tiền</button>`; };
-const phieu = d => `<article class="phieu giay${d.nhan ? '' : ' moi'}" data-id="${d.id}"><h4>Đơn ${d.so} <small>${d.ngay === homNay ? '' : ngay(d.ngay).slice(0, 5) + ' '}${gio(d.tao)}</small></h4><div class="ai">${TT[d.tt]}</div>${d.h ? '<p class="loi">Đơn đã huỷ, còn phải trả lại tiền.</p>' : ''}${monBill(d)}
+const phieu = d => `<article class="phieu giay${d.nhan ? '' : ' moi'}" data-id="${d.id}"><h4>Đơn ${d.so} <small>${d.ngay === homNay ? '' : ngay(d.ngay).slice(0, 5) + ' '}${gio(d.tao)}</small></h4>${d.h ? '<p class="loi">Đơn đã huỷ, còn phải trả lại tiền.</p>' : ''}${monBill(d)}
 <div class="hai">${d.h ? '' : d.nhan ? `<button class="nut ${d.l ? 'roi' : 'chua'}" data-v="lam">${d.l ? '✓ Đã làm' : d.lm ? 'Chưa làm món thêm' : 'Chưa làm'}</button>` : `<button class="nut" data-v="nhan">${d.tr ? 'Nhận món thêm' : 'Nhận đơn'}</button>`}${nutThu(d)}</div>
 ${d.h ? '' : `<div class="phu"><button class="lienket" data-v="sua">Sửa, thêm món</button><button class="lienket" data-v="huy">${d.nhan ? 'Huỷ đơn' : 'Từ chối'}</button></div>`}</article>`;
 const gonMon = d => d.mon.map(x => `${x.n} x ${x.k}`).join(', ');
@@ -49,7 +49,8 @@ const dangLam = new Set();
 $('bang').addEventListener('click', async e => { const b = e.target.closest('button[data-v]'); if (!b) return; const id = +b.closest('[data-id]').dataset.id, d = don.find(x => x.id === id), v = b.dataset.v; if (!d || dangLam.has(id)) return;
  if (v === 'sua') { location.href = '/?sua=' + id; return; }
  let duong = v, x = {};
- if (v === 'thu') { const no = conNo(d), k = await hoi({ten: `Đơn ${d.so}`, chu: no > 0 ? `Thu ${tien(no)} bằng gì? Chuyển khoản thì xem tiền đã vào tài khoản chưa rồi hãy bấm.` : `Trả lại khách ${tien(-no)} bằng gì?`, nut: d.tt === 'ck' ? [['Chuyển khoản', 'ck'], ['Tiền mặt', 'tm']] : [['Tiền mặt', 'tm'], ['Chuyển khoản', 'ck']]}); if (!k) return; x.loai = k.chon; }
+ if (v === 'thu') { const no = conNo(d), k = await hoi({ten: `Đơn ${d.so}`, chu: no > 0 ? `Thu ${tien(no)} bằng gì?` : `Trả lại khách ${tien(-no)} bằng gì?`, nut: [['Tiền mặt', 'tm'], ['Chuyển khoản', 'ck']]}); if (!k) return; x.loai = k.chon;
+  if (no > 0 && k.chon === 'ck') { const n = nganHang; if (!await hoi({ten: `Đơn ${d.so}: ${tien(no)}`, chu: n.stk ? 'Đưa khách quét mã này. Thấy tiền vào tài khoản rồi mới bấm.' : 'Chưa điền tài khoản ngân hàng trong Cài đặt nên không có mã QR. Thấy tiền vào tài khoản rồi mới bấm.', qr: n.stk ? `${veQR(vietQR(n, no * 1000, noiDung(d)))}<div>${esc(n.nh)}: <b>${esc(n.stk)}</b><br>${esc(n.chu)}<br>Nội dung: <b>${noiDung(d)}</b></div>` : '', nut: [['Đã nhận tiền', 'ok']]})) return; } }
  if (v === 'bothu') { const k = await hoi({ten: `Đơn ${d.so}`, chu: 'Bỏ dấu đã thu tiền? Chủ quán sẽ thấy việc này.', nhap: 'Lý do', nut: [['Bỏ dấu', 'ok']]}); if (!k) return; duong = 'thu'; x = {bo: 1, ly: k.nhap}; }
  if (v === 'huy') { const k = await hoi({ten: `Huỷ Đơn ${d.so}`, chu: 'Đơn huỷ vẫn được lưu lại và chủ quán sẽ thấy.', nhap: 'Lý do', nut: [['Huỷ đơn', 'ok', 'tat']]}); if (!k) return; x.ly = k.nhap; }
  dangLam.add(id); b.disabled = true;
@@ -68,7 +69,7 @@ let khoaMan; const giuSang = async () => { try { if (toi && !document.hidden) kh
 let dangLay = false;
 const lay = async () => { if (!toi || dangLay) return; dangLay = true;
  try { const x = await goi('/api/quan/don?v=' + encodeURIComponent(ban)); $('matmang').hidden = true;
-  if (x.don && toi) { don = x.don; dangMo = x.mo; ban = x.v; homNay = x.v.split('.')[0]; veBang(); }
+  if (x.don && toi) { don = x.don; dangMo = x.mo; nganHang = x.nganhang; ban = x.v; homNay = x.v.split('.')[0]; veBang(); }
   const cho = new Set(don.filter(d => !d.h && !d.nhan).map(d => d.id + '.' + d.v)); if (daBiet && [...cho].some(i => !daBiet.has(i))) { keu(); nhip = 0; } else if (cho.size && ++nhip % 4 === 0) keu(); daBiet = cho; }
  catch (e) { if (e.ma === 401) manVao(); else if (e instanceof LoiMang) $('matmang').hidden = false; }
  dangLay = false; };

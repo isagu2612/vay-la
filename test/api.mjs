@@ -7,7 +7,7 @@ const goi = async (d, b, c = '', h = {}) => {
  return {ma: r.status, x: await r.json(), c: r.headers.get('set-cookie')?.split(';')[0], ck: r.headers.get('set-cookie')};
 };
 const K = s => s.repeat(64).slice(0, 64), id = () => crypto.randomUUID();
-const don = (mon, h = {}) => ({ma: id(), tt: 'tm', g: '', mon, ...h});
+const don = (mon, h = {}) => ({ma: id(), g: '', mon, ...h});
 
 // Cài đặt và đăng nhập
 ok((await goi('/api/toi')).x, {toi: null, moi: true});
@@ -32,7 +32,6 @@ ok((await goi('/api/don', d1)).x.id, a.x.id);
 const song = await Promise.all([1, 2, 3, 4].map(() => goi('/api/don', don([{k: 'Xúc xích', n: 1}]))));
 ok(song.map(x => x.x.so).sort(), [2, 3, 4, 5], 'đặt cùng lúc không trùng số');
 for (const m of [[], [{k: 'Món lạ', n: 1}], [{k: 'Trà dâu', n: 0}], [{k: 'Trà dâu', n: 1.5}], [{k: 'Trà dâu', n: -3}], [{k: 'toString', n: 1}], [{k: 'Trà dâu', n: 1}, {k: 'Trà dâu', n: 1}]]) ok((await goi('/api/don', don(m))).ma, 400, JSON.stringify(m));
-ok((await goi('/api/don', don([{k: 'Trà dâu', n: 1}], {tt: 'toString'}))).ma, 400);
 ok((await goi('/api/don/' + id())).ma, 404);
 for (const k of ['ip', 'lan', 'dau', 'v']) assert.ok(!(k in a.x), k);
 
@@ -69,7 +68,8 @@ ok((await goi("/api/chu/ngay?d=2020-01-01'--", null, chu)).ma, 400);
 
 // Chuyển khoản, tạm ngưng nhận đơn
 const NH = {bin: '970436', nh: 'Vietcombank', stk: '0123456789', chu: 'Nguyen Van A'}; ok((await goi('/api/chu/nganhang', NH, chu)).x.chu, 'NGUYEN VAN A');
-ok((await goi('/api/don', don(it, {tt: 'ck'}))).x.nganhang.stk, '0123456789'); ok((await goi('/api/don/' + d1.ma)).x.nganhang, null);
+ok((await goi('/api/quan/don', null, nv)).x.nganhang.stk, '0123456789'); ok('nganhang' in (await goi('/api/don/' + d1.ma)).x, false);
+for (const loai of ['toString', '', undefined]) ok((await bam('thu', {loai})).ma, 400, 'phải chọn tiền mặt hay chuyển khoản');
 await goi('/api/quan/mo', {mo: false}, nv); ok((await goi('/api/don', don(it))).ma, 403); ok((await goi('/api/quan/don', don(it), nv)).x.nhan, 1, 'quán vẫn nhập đơn được');
 await goi('/api/quan/mo', {mo: true}, nv);
 let chan = 0; for (let i = 0; i < 32; i++) chan += (await goi('/api/don', don(it))).ma === 429; assert.ok(chan > 0, 'phải chặn đặt dồn dập');

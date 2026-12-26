@@ -1,7 +1,6 @@
 // Trang khách đặt món. Nhân viên cũng dùng trang này để nhập hộ (/?ho=1) hoặc sửa đơn (/?sua=số).
 import {QUAN, MENU, MON, coMon, chonCua, tienMon, dongGhi, phuThu, hoa, tien} from './menu.js';
 import {$, esc, gio, goi, conNo, monBill, LoiMang} from './chung.js';
-import {veQR, vietQR, noiDung} from './qr.js';
 
 const q = new URLSearchParams(location.search), suaId = /^\d+$/.test(q.get('sua') || '') ? q.get('sua') : '', quan = !!suaId || q.has('ho');
 const nho = (k, v) => { if (quan) return null; try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch {} return null; };
@@ -35,7 +34,7 @@ const ve = () => { const ds = mon(), so = ds.reduce((a, x) => a + x.n, 0), tong 
  $('tong').textContent = tien(tong); $('tt2').textContent = `${sua ? `Sửa Đơn ${sua.so} · ` : ''}${so} món · ${tien(tong)}`;
  $('tendon').textContent = sua ? `Đang sửa Đơn ${sua.so}` : quan ? 'Nhập đơn hộ khách' : g ? `Gọi thêm cho Đơn ${cuaToi.so}` : 'Đơn của bạn';
  $('guichu').textContent = dangGui ? 'Đang gửi...' : sua ? `Lưu Đơn ${sua.so}` : g ? `Gọi thêm vào Đơn ${cuaToi.so}` : 'Order';
- $('ai').hidden = !!suaId || g; $('oly').hidden = !suaId; $('gui').disabled = !so || dangGui || (!!suaId && !sua);
+ $('oly').hidden = !suaId; $('gui').disabled = !so || dangGui || (!!suaId && !sua);
  $('xoa').textContent = quan ? 'Thôi, về trang quán' : g ? 'Đặt thành đơn mới' : 'Xoá đơn'; $('xoa').hidden = !so && !quan && !g; };
 const doi = () => { delete st.ma; $('bao').textContent = ''; ve(); nho('vayla-don', st); };
 
@@ -48,21 +47,15 @@ $('ghi').addEventListener('input', e => { st.n = e.target.value; doi(); });
 $('xoa').addEventListener('click', () => { if (quan) location.href = '/quan'; else if (them()) { donMoi = true; ve(); } else { st = trong(); doi(); } });
 
 /* ---- Gửi đơn ---- */
-const chon = n => document.querySelector(`input[name=${n}]:checked`)?.value;
-const nhacLoi = (chu, o) => { $('bao').textContent = chu; o?.focus(); };
 $('gui').addEventListener('click', async () => {
  if (dangGui) return;
- const g = them(), tt = chon('tt');
- if (!suaId && !g) {
-  if (!tt) return nhacLoi('Bạn chọn tiền mặt hay chuyển khoản nhé.', document.querySelector('[name=tt]'));
- }
+ const g = them();
  st.ma ??= crypto.randomUUID(); nho('vayla-don', st); dangGui = true; $('bao').textContent = ''; ve();
  try {
   if (suaId) { await goi(`/api/quan/don/${suaId}/sua`, {v: sua.v, mon: mon(), g: st.n, ly: $('ly').value}); location.href = '/quan'; return; }
-  const don = {ma: st.ma, tt, mon: mon(), g: st.n};
+  const don = {ma: st.ma, mon: mon(), g: st.n};
   if (quan) { await goi('/api/quan/don', don); location.href = '/quan'; return; }
   const kq = g ? await goi(`/api/don/${cuaToi.ma}/them`, {lan: st.ma, mon: don.mon, g: st.n}) : await goi('/api/don', don);
-  if (!g) nho('vayla-khach', {tt});
   st = trong(); donMoi = false; nho('vayla-don', st); nhanDon(kq); moDon();
  } catch (e) { $('bao').textContent = e.ma === 401 ? 'Hết phiên đăng nhập. Mở trang quán đăng nhập lại nhé.' : e.message; if (!(e instanceof LoiMang)) delete st.ma; }
  finally { dangGui = false; ve(); }
@@ -73,8 +66,7 @@ const tinhTrang = d => d.h ? ['huy', 'Quán đã huỷ đơn này'] : !d.nhan ? 
 const phanTien = d => { const no = conNo(d);
  if (!no) return d.pd ? '<p class="tinh xong">✓ Đã thanh toán</p>' : '';
  if (no < 0) return `<p class="tinh">Quán sẽ trả lại bạn ${tien(-no)}</p>`;
- if (d.nganhang?.stk) return `<div class="qr"><b>Chuyển khoản ${tien(no)}</b>${veQR(vietQR(d.nganhang, no * 1000, noiDung(d)))}<div>${esc(d.nganhang.nh)}: <b>${esc(d.nganhang.stk)}</b><br>${esc(d.nganhang.chu)}<br>Nội dung: <b>${noiDung(d)}</b></div></div>`;
- return `<p class="tinh">Trả ${tien(no)} ${d.tt === 'ck' ? 'chuyển khoản' : 'tiền mặt'} tại quầy</p>`; };
+ return `<p class="tinh">Trả ${tien(no)} tại quầy</p>`; };
 let veTruoc = '';
 const nhanDon = d => { cuaToi = d; nho('vayla-cuatoi', d.ma); $('xemdon').hidden = false; $('xemdon').textContent = `Đơn ${d.so}`;
  const [lop, chu] = tinhTrang(d), h = `<h2 id="tenbill">Đơn số ${d.so}</h2><p class="gio">${gio(d.tao)} · Quán gọi theo số này</p><p class="tinh ${lop}" role="status">${chu}</p>${phanTien(d)}${monBill({...d, tr: null, lm: null})}`;
@@ -92,7 +84,6 @@ setInterval(() => { if (!document.hidden && cuaToi) hoiDon(); }, 10000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { hoiDon(); hoiMo(); } });
 
 /* ---- Bắt đầu ---- */
-const kh = nho('vayla-khach'); if (kh) { const r = [...document.querySelectorAll('[name=tt]')].find(x => x.value === kh.tt); if (r) r.checked = true; }
 if (!quan) nap(nho('vayla-don'));
 ve(); hoiDon(); hoiMo();
 if (suaId) goi('/api/quan/don/' + suaId).then(d => { sua = d; nap({q: Object.fromEntries(d.mon.map(x => [x.k, x.n])), c: Object.fromEntries(d.mon.map(x => [x.k, x.c])), g: Object.fromEntries(d.mon.map(x => [x.k, x.g])), n: d.g}); ve(); })

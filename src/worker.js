@@ -5,7 +5,7 @@ const BANG = [
  // l: đã làm, pd: tiền đã thu, h: đã huỷ, lm: số món đã làm trước khi sửa, tr: số món trước khi thêm
  // v tăng mỗi lần đổi, để hai người bấm cùng lúc không đè lên nhau; dau là dấu của lần đổi gần nhất
  `CREATE TABLE IF NOT EXISTS don (id INTEGER PRIMARY KEY AUTOINCREMENT, ngay TEXT NOT NULL, so INTEGER NOT NULL, ma TEXT NOT NULL UNIQUE, tao INTEGER NOT NULL,
-  tt TEXT NOT NULL, mon TEXT NOT NULL, g TEXT NOT NULL DEFAULT '', s INTEGER NOT NULL, pd INTEGER NOT NULL DEFAULT 0,
+  mon TEXT NOT NULL, g TEXT NOT NULL DEFAULT '', s INTEGER NOT NULL, pd INTEGER NOT NULL DEFAULT 0,
   nhan INTEGER NOT NULL DEFAULT 0, l INTEGER NOT NULL DEFAULT 0, h INTEGER NOT NULL DEFAULT 0, lm TEXT, tr TEXT, nguon TEXT NOT NULL, ip TEXT, lan TEXT NOT NULL DEFAULT '[]',
   v INTEGER NOT NULL DEFAULT 1, dau TEXT, UNIQUE(ngay, so))`,
  `CREATE INDEX IF NOT EXISTS don_ip ON don(ip, tao)`,
@@ -41,7 +41,7 @@ const layDon = async (db, cot, gt) => { const d = await db.prepare(`SELECT * FRO
 const ghiSo = (db, nguoi, viec, ct = '', canh = 0) => { const t = Date.now(); return db.prepare(`INSERT INTO nhatky (ngay, luc, nguoi, viec, ct, canh) VALUES (?,?,?,?,?,?)`).bind(ngayVN(t), t, nguoi, viec, ct, canh); };
 
 // Đổi một đơn. Đơn, tiền và nhật ký cùng ghi hoặc cùng không.
-const COT = new Set(['mon', 'g', 's', 'pd', 'nhan', 'l', 'h', 'lm', 'tr', 'lan', 'tt']);
+const COT = new Set(['mon', 'g', 's', 'pd', 'nhan', 'l', 'h', 'lm', 'tr', 'lan']);
 async function doiDon(db, d, doi, nguoi, viec, ct = '', {canh = 0, thu} = {}) {
  const t = Date.now(), dau = crypto.randomUUID(), k = Object.keys(doi).filter(x => COT.has(x));
  const gt = k.map(x => doi[x] !== null && typeof doi[x] === 'object' ? JSON.stringify(doi[x]) : doi[x]);
@@ -86,8 +86,7 @@ async function chanDo(db, k) { const x = await db.prepare(`SELECT dem, den FROM 
 const ghiSai = (db, k) => { const t = Date.now(); return db.prepare(`INSERT INTO saipass VALUES (?1, 1, ?2) ON CONFLICT(k) DO UPDATE SET dem = CASE WHEN den < ?3 THEN 1 ELSE dem + 1 END, den = ?2`).bind(k, t + 6e5, t).run(); };
 
 /* ---------- Khách ---------- */
-const choKhach = (d, cai) => ({ma: d.ma, so: d.so, id: d.id, ngay: d.ngay, tao: d.tao, tt: d.tt, mon: d.mon, g: d.g, s: d.s, pd: d.pd, nhan: d.nhan, l: d.l, h: d.h,
- themDuoc: conThem(d), nganhang: d.tt === 'ck' && conNo(d) > 0 ? JSON.parse(cai.nganhang) : null});
+const choKhach = d => ({ma: d.ma, so: d.so, id: d.id, ngay: d.ngay, tao: d.tao, mon: d.mon, g: d.g, s: d.s, pd: d.pd, nhan: d.nhan, l: d.l, h: d.h, themDuoc: conThem(d)});
 const conThem = d => !d.h && Date.now() - d.tao < 5 * 36e5;
 const LA_MA = /^[0-9a-f-]{36}$/;
 
@@ -97,12 +96,11 @@ async function taoDon(db, b, {nguon, ip, nguoi}) {
  if (cu) return mo(cu); // mạng chập chờn, gửi lại cùng một đơn thì không tạo thêm
  const mon = sachMon(b.mon);
  if (!mon) throw new Loi(400, 'Có món không còn trong menu. Tải lại trang rồi chọn lại.');
- if (!Object.hasOwn(TT, b.tt)) throw new Loi(400, 'Chọn cách trả tiền.');
  const t = Date.now(), ngay = ngayVN(t), s = mon.reduce((a, x) => a + x.t, 0), nhan = nguon === 'quan' ? 1 : 0;
  await db.batch([
-  db.prepare(`INSERT INTO don (ngay, so, ma, tao, tt, mon, g, s, nhan, nguon, ip) SELECT ?1, COALESCE(MAX(so), 0) + 1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 FROM don WHERE ngay = ?1`)
-   .bind(ngay, b.ma, t, b.tt, JSON.stringify(mon), chu(b.g, 200), s, nhan, nguon, ip || null),
-  db.prepare(`INSERT INTO nhatky (ngay, luc, nguoi, don, so, viec, ct) SELECT ngay, tao, ?, id, so, 'Đặt đơn', ? FROM don WHERE ma = ?`).bind(nguoi, `${tien(s)}, ${TT[b.tt]}`, b.ma),
+  db.prepare(`INSERT INTO don (ngay, so, ma, tao, mon, g, s, nhan, nguon, ip) SELECT ?1, COALESCE(MAX(so), 0) + 1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9 FROM don WHERE ngay = ?1`)
+   .bind(ngay, b.ma, t, JSON.stringify(mon), chu(b.g, 200), s, nhan, nguon, ip || null),
+  db.prepare(`INSERT INTO nhatky (ngay, luc, nguoi, don, so, viec, ct) SELECT ngay, tao, ?, id, so, 'Đặt đơn', ? FROM don WHERE ma = ?`).bind(nguoi, tien(s), b.ma),
   tangBien(db),
  ]);
  return layDon(db, 'ma', b.ma);
@@ -116,16 +114,16 @@ async function khach(r, db, duong, b, ip) {
   const maIp = (await bam(ngayVN(Date.now()) + ip)).slice(0, 20);
   const x = await db.prepare(`SELECT COUNT(*) n FROM don WHERE ip = ? AND tao > ?`).bind(maIp, Date.now() - 6e5).first();
   if (x.n >= 30) throw new Loi(429, 'Đặt hơi nhanh rồi. Chờ vài phút hoặc gọi trực tiếp tại quầy nhé.');
-  return tra(choKhach(await taoDon(db, b, {nguon: 'khach', ip: maIp, nguoi: 'Khách'}), cai));
+  return tra(choKhach(await taoDon(db, b, {nguon: 'khach', ip: maIp, nguoi: 'Khách'})));
  }
  const m = /^\/api\/don\/([0-9a-f-]{36})(\/them)?$/.exec(duong);
- if (m && !m[2] && r.method === 'GET') return tra(choKhach(await layDon(db, 'ma', m[1]), cai));
+ if (m && !m[2] && r.method === 'GET') return tra(choKhach(await layDon(db, 'ma', m[1])));
  if (m && m[2] && r.method === 'POST') {
   if (cai.mo !== '1') throw new Loi(403, 'Quán đang tạm ngưng nhận đơn. Bạn gọi trực tiếp tại quầy nhé.');
   const moi = sachMon(b.mon); if (!moi || !LA_MA.test(b.lan || '')) throw new Loi(400, 'Có món không còn trong menu. Tải lại trang rồi chọn lại.');
   for (let i = 0; ; i++) {
    const d = await layDon(db, 'ma', m[1]), lan = JSON.parse(d.lan);
-   if (lan.includes(b.lan)) return tra(choKhach(d, cai));
+   if (lan.includes(b.lan)) return tra(choKhach(d));
    if (!conThem(d)) throw new Loi(400, 'Đơn này đã đóng. Bạn đặt thành đơn mới nhé.');
    if (lan.length >= 20) throw new Loi(429, 'Đơn này thêm nhiều lần rồi. Bạn gọi trực tiếp tại quầy nhé.');
    const mon = d.mon.map(x => ({...x}));
@@ -138,7 +136,7 @@ async function khach(r, db, duong, b, ip) {
    const g = [d.g, chu(b.g, 200)].filter(Boolean).join('; ').slice(0, 500);
    try { await doiDon(db, d, {...sauSua(d, mon), g, nhan: 0, lan: [...lan, b.lan]}, 'Khách', 'Gọi thêm', soSanh(d.mon, mon).chu); }
    catch (e) { if (e.ma === 409 && i < 4) continue; throw e; }
-   return tra(choKhach(await layDon(db, 'id', d.id), cai));
+   return tra(choKhach(await layDon(db, 'id', d.id)));
   }
  }
  throw new Loi(404, 'Không có trang này.');
@@ -149,10 +147,10 @@ const choQuan = d => { const {ip, lan, dau, ...x} = d; return x; };
 async function quan(r, db, duong, b, toi, url) {
  const chuQuan = toi.vai === 'chu';
  if (duong === '/api/quan/don' && r.method === 'GET') {
-  const t = Date.now(), ngay = ngayVN(t), {bien, mo: dangMo} = await docCai(db), v = `${ngay}.${bien}`;
+  const t = Date.now(), ngay = ngayVN(t), {bien, mo: dangMo, nganhang} = await docCai(db), v = `${ngay}.${bien}`;
   if (url.searchParams.get('v') === v) return tra({v});
   const {results} = await db.prepare(`SELECT * FROM don WHERE tao > ? AND (ngay = ? OR (h = 0 AND (l = 0 OR pd <> s)) OR (h = 1 AND pd <> 0)) ORDER BY id`).bind(t - 2 * 864e5, ngay).all();
-  return tra({v, mo: dangMo === '1', don: results.map(d => choQuan(mo(d)))});
+  return tra({v, mo: dangMo === '1', nganhang: JSON.parse(nganhang), don: results.map(d => choQuan(mo(d)))});
  }
  if (duong === '/api/quan/don' && r.method === 'POST') return tra(choQuan(await taoDon(db, b, {nguon: 'quan', nguoi: toi.ten})));
  if (duong === '/api/quan/mo' && r.method === 'POST') {
@@ -226,7 +224,7 @@ async function chuQuan(r, db, duong, b, toi, url) {
  if (duong === '/api/chu/nganhang' && r.method === 'POST') {
   const x = {bin: chu(b.bin, 6), nh: chu(b.nh, 40), stk: chu(b.stk, 19).replace(/\s/g, ''), chu: chu(b.chu, 50).toUpperCase()};
   if (x.stk && (!/^\d{6}$/.test(x.bin) || !/^[0-9A-Za-z]{4,19}$/.test(x.stk) || !x.chu)) throw new Loi(400, 'Điền đủ ngân hàng, số tài khoản và tên chủ tài khoản.');
-  await db.batch([db.prepare(`UPDATE cai SET gt = ? WHERE k = 'nganhang'`).bind(JSON.stringify(x.stk ? x : {})), ghiSo(db, toi.ten, 'Đổi tài khoản ngân hàng', x.stk ? `${x.nh}, đuôi ${x.stk.slice(-4)}` : 'Xoá', 1)]);
+  await db.batch([db.prepare(`UPDATE cai SET gt = ? WHERE k = 'nganhang'`).bind(JSON.stringify(x.stk ? x : {})), tangBien(db), ghiSo(db, toi.ten, 'Đổi tài khoản ngân hàng', x.stk ? `${x.nh}, đuôi ${x.stk.slice(-4)}` : 'Xoá', 1)]);
   return tra(x.stk ? x : {});
  }
  throw new Loi(404, 'Không có trang này.');

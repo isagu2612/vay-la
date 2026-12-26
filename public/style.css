@@ -117,10 +117,7 @@ header .w{gap:6px}header img{height:50px}nav{gap:0}nav a{padding:12px 7px;font-s
 
 /* ---- Ô nhập, lựa chọn ---- */
 .o{display:block;margin-top:12px;font-weight:600}.o input,.o select{display:block;width:100%;min-height:48px;margin-top:4px;padding:8px 12px;font:16px 'Be Vietnam Pro',system-ui,sans-serif;color:var(--nau);background:var(--kem);border:2px solid var(--nau);border-radius:12px}
-.hai{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 0;padding:0;border:0}.hai legend{padding:0 0 4px;font-weight:600}
-.hai label{position:relative;display:grid;place-items:center;min-height:48px;padding:6px;border:2px solid var(--nau);border-radius:12px;font-weight:600;text-align:center;cursor:pointer}
-.hai input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}.hai label:has(:checked){background:var(--nau);color:var(--kem)}
-.hai label:has(:focus-visible){outline:3px solid var(--kem);outline-offset:2px;box-shadow:0 0 0 2px var(--nau)}
+.hai{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 0;padding:0;border:0}
 .nut.nhat{background:var(--kem);border:2px solid var(--nau)}
 .nut:disabled{opacity:.55;cursor:default}
 .lienket{min-height:44px;border:0;background:none;color:inherit;font:600 15px 'Be Vietnam Pro',system-ui,sans-serif;text-decoration:underline;cursor:pointer}
