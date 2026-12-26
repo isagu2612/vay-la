@@ -39,9 +39,12 @@ const phieu = d => `<article class="phieu giay" data-id="${d.id}"><h4>Đơn ${d.
 <div class="truot"><span>${d.lm ? 'Xong món thêm thì trượt' : 'Làm xong thì trượt'}</span><button aria-label="Đơn ${d.so} đã làm xong">✓</button></div>
 <div class="phu"><button class="lienket" data-v="sua">Sửa, thêm món</button><button class="lienket" data-v="huy">Huỷ đơn</button></div></article>`;
 const gonMon = d => d.mon.map(x => `${x.n} x ${x.k}`).join(', ');
-const veBang = () => { if (keo || bay) return; const lam = don.filter(d => !d.h && !d.l), xong = don.filter(d => d.h || d.l).reverse();
+const dongGon = (d, nut) => `<li data-id="${d.id}"${d.h ? ' class="huy"' : ''}><div><b>Đơn ${d.so} · ${gio(d.tao)} · ${tien(d.s)}</b><small>${esc(gonMon(d))}</small></div>${nut}</li>`;
+let moHuy = false; $('bang').addEventListener('toggle', e => { if (e.target.id === 'dahuy') moHuy = e.target.open; }, true); // vẽ lại bảng thì mục đang mở vẫn mở
+const veBang = () => { if (keo || bay) return; const lam = don.filter(d => !d.h && !d.l), xong = don.filter(d => !d.h && d.l).reverse(), huy = don.filter(d => d.h).reverse();
  $('bang').innerHTML = (lam.length ? `<h3 class="gap">Cần làm <b>${lam.length}</b></h3><div class="luoi">${lam.map(phieu).join('')}</div>` : '<p>Không có đơn nào đang chờ. Đơn mới sẽ tự hiện ở đây.</p>')
-  + (xong.length ? `<h3>Đã xong <b>${xong.length}</b></h3><ul class="gon">${xong.map(d => `<li data-id="${d.id}"${d.h ? ' class="huy"' : ''}><div><b>Đơn ${d.so} · ${gio(d.tao)} · ${tien(d.s)}</b><small>${esc(gonMon(d))}</small></div>${d.h ? toi.vai === 'chu' ? '<button class="lienket" data-v="khoiphuc">Khôi phục</button>' : 'Đã huỷ' : '<button class="lienket" data-v="lam">Bỏ đã làm</button><button class="lienket" data-v="sua">Sửa, thêm món</button><button class="lienket" data-v="huy">Huỷ</button>'}</li>`).join('')}</ul>` : '');
+  + (xong.length ? `<h3>Đã xong <b>${xong.length}</b></h3><ul class="gon">${xong.map(d => dongGon(d, '<button class="lienket" data-v="lam">Bỏ đã làm</button><button class="lienket" data-v="sua">Sửa, thêm món</button><button class="lienket" data-v="huy">Huỷ</button>')).join('')}</ul>` : '')
+  + (huy.length ? `<details id="dahuy"${moHuy ? ' open' : ''}><summary>Đã huỷ <b>${huy.length}</b></summary><ul class="gon">${huy.map(d => dongGon(d, toi.vai === 'chu' ? '<button class="lienket" data-v="khoiphuc">Khôi phục</button>' : '')).join('')}</ul></details>` : '');
  const cho = lam.length; document.title = (cho ? `(${cho}) ` : '') + 'Quản lý đơn - Vậy Là...'; $('mo').textContent = dangMo ? 'Đang nhận đơn' : 'Đang ngưng nhận đơn'; $('mo').classList.toggle('tat', !dangMo); };
 
 const dangLam = new Set(); let keo = null, bay = 0; // keo: thanh đang được trượt, bay: số đơn đang chạy hiệu ứng xong. Lúc đó không vẽ lại bảng
