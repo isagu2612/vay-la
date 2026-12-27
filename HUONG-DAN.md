@@ -11,6 +11,7 @@
 3. **Đặt mã cài đặt:** Workers & Pages, chọn `vay-la`, Settings, Variables and Secrets, thêm một **Secret** tên `MA_CAI_DAT`, giá trị là một chuỗi dài tự nghĩ. Không gửi mã này cho ai, không ghi vào kho code. Làm sau khi đưa code lên, vì web chỉ có hình và chữ thì Cloudflare chưa cho đặt mã.
 4. **Tạo tài khoản chủ quán ngay:** mở `/quan`, nhập mã cài đặt, đặt tên và mật khẩu. Làm một lần, sau đó mã cài đặt hết tác dụng.
 5. Trong Cài đặt: thêm nhân viên, chọn hình mã QR ngân hàng để hiện lúc khách chuyển khoản (hình nằm trong kho dữ liệu, không nằm trong kho code), in mã QR dán ở từng bàn, mã không ghi số bàn thì dán ở xe nước. Số bàn chỉnh ở `SO_BAN` trong `public/menu.js`.
+6. Thông báo đẩy: mỗi máy mở `/quan` từ icon màn hình chính (iPhone, iOS 16.4 trở lên) hoặc bằng Chrome (Android), bấm **Bật thông báo** một lần. Khoá ký tự tạo và nằm trong kho dữ liệu.
 
 ## Khi trang quán báo sắp đầy
 

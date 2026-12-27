@@ -96,6 +96,11 @@ const sau = await moiDon(8); ok((await xs({ngay: s0.ngay, den: s0.cuoi})).x.n, s
 ok((await goi('/api/quan/don', null, nv)).x.don.map(d => d.id), [sau.id]); ok((await goi(`/api/quan/don/${s0.don[0].id}/lam`, {v: 1}, nv)).ma, 404); ok(s1.nhatky[0].viec, 'Xoá doanh thu'); ok(s1.nhatky[0].canh, 1); ok(sau.so > Math.max(...s0.don.map(d => d.so)), true);
 ok((await xs({ngay: s0.ngay, den: s1.cuoi, lai: true})).ma, 200); ok(await thu(), t0 + 29); ok((await xs({het: true, den: s1.cuoi})).ma, 200); ok(await thu(), 0); ok((await xs({het: true, den: s1.cuoi})).ma, 400); ok((await xs({ngay: s0.ngay, den: s1.cuoi, lai: true})).ma, 200); ok(await thu(), t0 + 29);
 
+// Thông báo đẩy: phải đăng nhập, chỉ nhận địa chỉ của Apple, Google, Mozilla, Microsoft
+const kb = (await goi('/api/quan/bao', null, nv)).x.khoa, p256dh = 'B'.repeat(87), auth = 'A'.repeat(22), dich = 'https://web.push.apple.com/thu'; assert.match(kb, /^[\w-]{87}$/); ok((await goi('/api/quan/bao', null, chu)).x.khoa, kb, 'khoá không đổi'); ok((await goi('/api/quan/bao')).ma, 401); ok((await goi('/api/quan/bao', {dich, p256dh, auth})).ma, 401);
+for (const x of [{dich: 'https://example.com/x', p256dh, auth}, {dich: 'http://127.0.0.1/x', p256dh, auth}, {dich, p256dh: 'x', auth}, {dich, p256dh}]) ok((await goi('/api/quan/bao', x, nv)).ma, 400);
+ok((await goi('/api/quan/bao', {dich, p256dh, auth}, nv)).ma, 200); ok((await goi('/api/don', don(it))).ma, 200, 'gửi thông báo hỏng thì đơn vẫn vào'); ok((await goi('/api/quan/bao', {dich, tat: true}, nv)).ma, 200);
+
 // Tạm ngưng nhận đơn
 ok((await goi('/api/quan/mo', {mo: false}, nv)).ma, 403, 'nhân viên không ngưng nhận đơn được'); await goi('/api/quan/mo', {mo: false}, chu); ok((await goi('/api/don', don(it))).ma, 403); ok((await goi('/api/quan/don', don(it), nv)).x.nguon, 'quan', 'quán vẫn nhập đơn được');
 await goi('/api/quan/mo', {mo: true}, chu);

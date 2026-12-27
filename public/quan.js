@@ -29,7 +29,7 @@ const guiForm = (f, viec) => f.addEventListener('submit', async e => { e.prevent
 guiForm($('vao'), async () => { const ten = $('tenvaoo').value, mk = $('mk').value, moi = $('vao').dataset.moi;
  if (moi && mk.length < 8) throw new Error('Mật khẩu cần ít nhất 8 ký tự.');
  const n = await goi(moi ? '/api/caidat' : '/api/vao', {ten, khoa: await khoa(ten, mk), ma: $('macai').value}); $('mk').value = $('macai').value = ''; batDau(n); });
-const batDau = n => { toi = n; daBiet = null; $('vao').hidden = true; $('tab').hidden = false; document.querySelectorAll('.chuquan').forEach(x => x.hidden = n.vai !== 'chu'); $('toi').textContent = `Đang dùng: ${n.ten}${n.vai === 'chu' ? ' (chủ quán)' : ''}.`; moTab('don'); lay(); giuSang(); };
+const batDau = n => { toi = n; daBiet = null; $('vao').hidden = true; $('tab').hidden = false; document.querySelectorAll('.chuquan').forEach(x => x.hidden = n.vai !== 'chu'); $('toi').textContent = `Đang dùng: ${n.ten}${n.vai === 'chu' ? ' (chủ quán)' : ''}.`; moTab('don'); lay(); giuSang(); dongBao(); };
 $('ra').addEventListener('click', async () => { try { await goi('/api/ra', {}); manVao(); } catch (e) { baoLoi(e.message); } });
 const moTab = t => { tab = t; for (const x of ['don', 'so', 'cai']) $('t-' + x).hidden = x !== t; document.querySelectorAll('[data-tab]').forEach(b => b.toggleAttribute('aria-current', b.dataset.tab === t)); if (t === 'so') { $('ngay').value ||= homNay; laySo(); } if (t === 'cai') layCai(); };
 $('tab').addEventListener('click', e => { const b = e.target.closest('button'); if (b) moTab(b.dataset.tab); });
@@ -103,6 +103,26 @@ const nhoChuong = v => { try { if (v === undefined) return localStorage.getItem(
 $('chuong').addEventListener('click', async () => { if (coChuong && am.state === 'running') { coChuong = false; nhoChuong(false); return veChuong(); } nhoChuong(true); await moLoa(); keu(); });
 // Máy đã bật chuông lần trước, hoặc loa bị ngắt lúc khoá máy: chạm vào đâu trên trang cũng bật lại
 for (const k of ['touchend', 'click']) document.addEventListener(k, e => { if (toi && nhoChuong() && !(coChuong && am.state === 'running') && !e.target.closest?.('#chuong')) moLoa().then(veChuong, () => {}); });
+
+/* ---- Thông báo đẩy ---- */
+const coDay = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, laIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const veBao = bat => { $('nutbao').textContent = bat ? 'Thông báo: bật' : 'Bật thông báo'; $('nutbao').dataset.bat = bat ? 1 : ''; };
+const layDay = async () => { await navigator.serviceWorker.register('/sw.js'); return (await navigator.serviceWorker.ready).pushManager; };
+const ghiDay = (s, thu) => { const {endpoint, keys} = s.toJSON(); return goi('/api/quan/bao', {dich: endpoint, p256dh: keys.p256dh, auth: keys.auth, thu}); };
+// Máy đã bật từ trước: báo lại cho máy chủ, vì mỗi lần đăng nhập là một phiên mới
+const dongBao = async () => { veBao(false); if (!coDay || Notification.permission !== 'granted') return; try { const s = await (await layDay()).getSubscription(); if (s) { await ghiDay(s); veBao(true); } } catch {} };
+$('nutbao').addEventListener('click', async () => {
+ if (!coDay) return void hoi({ten: 'Chưa bật được', chu: laIphone ? 'iPhone chỉ cho bật khi mở từ icon ngoài màn hình chính. Bấm Chia sẻ, chọn Thêm vào MH chính, rồi mở icon đó và bật lại. Máy cần iOS 16.4 trở lên.' : 'Trình duyệt này không nhận được thông báo. Dùng Chrome hoặc Edge nhé.', nut: []});
+ const n = $('nutbao'), chuCu = n.textContent; n.disabled = true; n.textContent = n.dataset.bat ? 'Đang tắt...' : 'Đang bật...';
+ try {
+  if (n.dataset.bat) { const s = await (await layDay()).getSubscription(); if (s) { await goi('/api/quan/bao', {dich: s.endpoint, tat: true}); await s.unsubscribe(); } veBao(false); return; }
+  if (await Notification.requestPermission() !== 'granted') return void hoi({ten: 'Máy đang chặn thông báo', chu: laIphone ? 'Vào Cài đặt của iPhone, chọn Thông báo, tìm Vậy Là rồi bật Cho phép thông báo.' : 'Vào phần quyền của trang này trong trình duyệt, cho phép Thông báo rồi bấm lại.', nut: []});
+  const pm = await layDay(), {khoa} = await goi('/api/quan/bao'), o = {userVisibleOnly: true, applicationServerKey: khoa};
+  let s; try { s = await pm.subscribe(o); } catch (e) { const cu = await pm.getSubscription(); if (!cu) throw e; await cu.unsubscribe(); s = await pm.subscribe(o); }
+  await ghiDay(s, true); veBao(true);
+ } catch (e) { if (e.ma === 401) return manVao(); baoLoi(e.ma || e instanceof LoiMang ? e.message : 'Máy này chưa bật được thông báo. Thử lại sau nhé.'); }
+ finally { n.disabled = false; if (n.textContent.startsWith('Đang')) n.textContent = chuCu; } });
+
 let khoaMan; const giuSang = async () => { try { if (toi && !document.hidden) khoaMan = await navigator.wakeLock?.request('screen'); } catch {} };
 const veDay = p => { $('sapday').hidden = !(p >= 90); $('sapday').textContent = p >= 100 ? 'Chỗ lưu đơn đã đầy, web có thể không nhận được đơn mới. Báo ngay cho người làm web!' : `Chỗ lưu đơn đã đầy ${p}%. Báo người làm web xử lý sớm, đầy hẳn thì web không nhận được đơn mới!`; };
 let dangLay = false;

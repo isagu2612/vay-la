@@ -1,4 +1,5 @@
-import {CHO, coMon, sachMon, tenCho, tien} from '../public/menu.js';
+import {gui, mayDung, taoKhoa} from './day.js';
+import {CHO, coMon, sachMon, tenCho, tenDon, tien} from '../public/menu.js';
 
 /* ---------- Bảng dữ liệu: tự tạo ở lần chạy đầu ---------- */
 const BANG = [
@@ -16,6 +17,7 @@ const BANG = [
  `CREATE INDEX IF NOT EXISTS nhatky_ngay ON nhatky(ngay)`,
  `CREATE TABLE IF NOT EXISTS nguoi (id INTEGER PRIMARY KEY AUTOINCREMENT, ten TEXT NOT NULL UNIQUE, vai TEXT NOT NULL, muoi TEXT NOT NULL, bam TEXT NOT NULL, khoa INTEGER NOT NULL DEFAULT 0)`,
  `CREATE TABLE IF NOT EXISTS phien (bam TEXT PRIMARY KEY, nguoi INTEGER NOT NULL, het INTEGER NOT NULL)`,
+ `CREATE TABLE IF NOT EXISTS bao (dich TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, phien TEXT NOT NULL)`, // máy nhận thông báo đẩy, đi theo phiên đăng nhập
  `CREATE TABLE IF NOT EXISTS saipass (k TEXT PRIMARY KEY, dem INTEGER NOT NULL, den INTEGER NOT NULL)`,
  `CREATE TABLE IF NOT EXISTS cai (k TEXT PRIMARY KEY, gt TEXT NOT NULL)`,
  `INSERT OR IGNORE INTO cai VALUES ('bien','0'), ('mo','1')`,
@@ -44,6 +46,20 @@ const docCai = async db => Object.fromEntries((await db.prepare(`SELECT k, gt FR
 const mo = d => ({...d, mon: JSON.parse(d.mon), lm: d.lm && JSON.parse(d.lm), tr: d.tr && JSON.parse(d.tr)});
 const layDon = async (db, cot, gt) => { const d = await db.prepare(`SELECT * FROM don WHERE ${cot} = ?`).bind(gt).first(); if (!d) throw new Loi(404, 'Không tìm thấy đơn này.'); return mo(d); };
 const ghiSo = (db, nguoi, viec, ct = '', canh = 0) => { const t = Date.now(); return db.prepare(`INSERT INTO nhatky (ngay, luc, nguoi, viec, ct, canh) VALUES (?,?,?,?,?,?)`).bind(ngayVN(t), t, nguoi, viec, ct, canh); };
+
+/* ---------- Thông báo đẩy ---------- */
+const docKhoa = async db => {
+ const doc = () => db.prepare(`SELECT gt FROM cai WHERE k = 'vapid'`).first();
+ let x = await doc(); if (!x) { await db.prepare(`INSERT OR IGNORE INTO cai VALUES ('vapid', ?)`).bind(await taoKhoa()).run(); x = await doc(); }
+ return x.gt;
+};
+const guiMay = async (db, may, tin, web) => { const ma = await gui(may, tin, await docKhoa(db), web); if (ma === 404 || ma === 410) await db.prepare(`DELETE FROM bao WHERE dich = ?`).bind(may.dich).run(); return ma; };
+// Chỉ gửi cho máy còn đăng nhập và không bị khoá
+const baoDonMoi = async (db, d, web) => {
+ const {results} = await db.prepare(`SELECT b.dich, b.p256dh, b.auth FROM bao b JOIN phien p ON p.bam = b.phien JOIN nguoi n ON n.id = p.nguoi WHERE p.het > ? AND n.khoa = 0 LIMIT 40`).bind(Date.now()).all();
+ const tin = {ten: `${tenDon(d)} · ${tien(d.s)}`, chu: d.mon.map(x => `${x.n} x ${x.k}`).join(', ').slice(0, 300), the: 'don-' + d.id};
+ await Promise.all(results.map(m => guiMay(db, m, tin, web)));
+};
 
 // Đổi một đơn. Đơn và nhật ký cùng ghi hoặc cùng không.
 const COT = new Set(['ban', 'mon', 'g', 's', 'l', 'h', 'lm', 'tr']);
@@ -93,7 +109,7 @@ const ghiSai = (db, k) => { const t = Date.now(); return db.prepare(`INSERT INTO
 const choKhach = d => ({ma: d.ma, so: d.so, ban: d.ban, id: d.id, ngay: d.ngay, tao: d.tao, mon: d.mon, g: d.g, s: d.s, l: d.l, h: d.h});
 const LA_MA = /^[0-9a-f-]{36}$/;
 
-async function taoDon(db, b, {nguon, ip, nguoi}) {
+async function taoDon(db, b, {nguon, ip, nguoi, bao}) {
  if (!LA_MA.test(b.ma || '')) throw new Loi(400, 'Đơn không hợp lệ.');
  const cu = await db.prepare(`SELECT * FROM don WHERE ma = ?`).bind(b.ma).first();
  if (cu) return mo(cu); // mạng chập chờn, gửi lại cùng một đơn thì không tạo thêm
@@ -107,10 +123,10 @@ async function taoDon(db, b, {nguon, ip, nguoi}) {
   db.prepare(`INSERT INTO nhatky (ngay, luc, nguoi, don, so, viec, ct) SELECT ngay, tao, ?, id, so, 'Đặt đơn', ? FROM don WHERE ma = ?`).bind(nguoi, (b.ban ? tenCho(b.ban) + ', ' : '') + tien(s), b.ma),
   tangBien(db),
  ]);
- return layDon(db, 'ma', b.ma);
+ const d = await layDon(db, 'ma', b.ma); bao?.(d); return d;
 }
 
-async function khach(r, db, duong, b, ip) {
+async function khach(r, db, duong, b, ip, bao) {
  if (duong === '/api/thongtin') return tra({mo: (await docCai(db)).mo === '1'});
  const cai = await docCai(db);
  if (duong === '/api/don' && r.method === 'POST') {
@@ -118,7 +134,7 @@ async function khach(r, db, duong, b, ip) {
   const maIp = (await bam(ngayVN(Date.now()) + ip)).slice(0, 20);
   const x = await db.prepare(`SELECT COUNT(*) n FROM don WHERE ip = ? AND tao > ?`).bind(maIp, Date.now() - 6e5).first();
   if (x.n >= 30) throw new Loi(429, 'Đặt hơi nhanh rồi. Chờ vài phút hoặc gọi trực tiếp tại quầy nhé.');
-  return tra(choKhach(await taoDon(db, b, {nguon: 'khach', ip: maIp, nguoi: 'Khách'})));
+  return tra(choKhach(await taoDon(db, b, {nguon: 'khach', ip: maIp, nguoi: 'Khách', bao})));
  }
  const m = /^\/api\/don\/([0-9a-f-]{36})$/.exec(duong);
  if (m && r.method === 'GET') return tra(choKhach(await layDon(db, 'ma', m[1])));
@@ -142,6 +158,16 @@ async function quan(r, db, duong, b, toi, url, gioiHan) {
   if (!chuQuan) throw new Loi(403, 'Chỉ chủ quán ngưng hoặc mở nhận đơn được.');
   await db.batch([db.prepare(`UPDATE cai SET gt = ? WHERE k = 'mo'`).bind(b.mo ? '1' : '0'), tangBien(db), ghiSo(db, toi.ten, b.mo ? 'Mở nhận đơn' : 'Ngưng nhận đơn')]);
   return tra({mo: !!b.mo});
+ }
+ if (duong === '/api/quan/bao' && r.method === 'GET') return tra({khoa: JSON.parse(await docKhoa(db)).chung});
+ if (duong === '/api/quan/bao' && r.method === 'POST') {
+  const dich = String(b.dich || ''); if (b.tat) { await db.prepare(`DELETE FROM bao WHERE dich = ?`).bind(dich).run(); return tra({ok: 1}); }
+  if (!mayDung(dich) || !/^[\w-]{87}$/.test(b.p256dh) || !/^[\w-]{22}$/.test(b.auth)) throw new Loi(400, 'Máy này không nhận được thông báo.');
+  await db.batch([db.prepare(`DELETE FROM bao WHERE phien NOT IN (SELECT bam FROM phien)`), db.prepare(`INSERT OR REPLACE INTO bao VALUES (?,?,?,?)`).bind(dich, b.p256dh, b.auth, await bam(docCookie(r)))]);
+  if (!b.thu) return tra({ok: 1});
+  const ma = await guiMay(db, {dich, p256dh: b.p256dh, auth: b.auth}, {ten: 'Đã bật thông báo', chu: 'Có đơn mới, máy này sẽ báo như vậy.', the: 'thu'}, url.origin);
+  if (ma < 200 || ma >= 300) throw new Loi(502, 'Chưa gửi được thông báo thử. Chờ một chút rồi bấm lại nhé.');
+  return tra({ok: 1});
  }
  if (duong === '/api/quan/ma' && r.method === 'GET') return tra({ma: (await db.prepare(`SELECT gt FROM cai WHERE k = 'ma'`).first())?.gt || ''});
  if (duong === '/api/quan/tinh' && r.method === 'POST') { // cả bàn, hoặc một đơn mang đi
@@ -234,7 +260,7 @@ async function chuQuan(r, db, duong, b, toi, url) {
  throw new Loi(404, 'Không có trang này.');
 }
 
-async function api(r, env, url) {
+async function api(r, env, url, ctx) {
  const db = env.DB, duong = url.pathname, ip = r.headers.get('cf-connecting-ip') || 'may-nha';
  let b = {};
  if (r.method === 'POST') {
@@ -271,14 +297,14 @@ async function api(r, env, url) {
   if (toi.vai !== 'chu') throw new Loi(403, 'Chỉ chủ quán xem được.');
   return chuQuan(r, db, duong, b, toi, url);
  }
- return khach(r, db, duong, b, ip);
+ return khach(r, db, duong, b, ip, d => ctx.waitUntil(baoDonMoi(db, d, url.origin).catch(e => console.error(e))));
 }
 
 export default {
- async fetch(r, env) {
+ async fetch(r, env, ctx) {
   const url = new URL(r.url);
   if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(r);
-  try { return await api(r, env, url); }
+  try { return await api(r, env, url, ctx); }
   catch (e) {
    if (e instanceof Loi) return tra({loi: e.message}, e.ma);
    console.error(e); return tra({loi: 'Máy chủ gặp lỗi. Thử lại sau ít phút.'}, 500);
