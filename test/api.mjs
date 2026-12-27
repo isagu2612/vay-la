@@ -89,6 +89,13 @@ ok((await goi('/api/quan/ma')).ma, 401); ok((await goi('/api/quan/ma', null, nv)
 ok((await goi('/api/chu/ma', {ma: 'javascript:1'}, chu)).ma, 400); ok((await goi('/api/chu/ma', {ma: hinh}, chu)).ma, 200); ok((await goi('/api/quan/ma', null, nv)).x.ma === hinh, true);
 ok((await goi('/api/chu/ma', {ma: hinh + 'A'.repeat(300000)}, chu)).ma, 413); ok((await goi('/api/chu/ma', {ma: ''}, chu)).ma, 200); ok((await goi('/api/quan/ma', null, nv)).x, {ma: ''});
 
+// Xoá doanh thu: chỉ chủ quán, lấy lại được, đơn tới sau không bị xoá lây
+const so = async () => (await goi('/api/chu/ngay', null, chu)).x, xs = (b, c = chu) => goi('/api/chu/xoaso', b, c), s0 = await so(), t0 = await thu();
+ok((await xs({ngay: s0.ngay, den: s0.cuoi}, nv)).ma, 403); ok((await xs({ngay: 'bậy', den: 1})).ma, 400); ok((await xs({ngay: s0.ngay})).ma, 400); ok((await xs({het: true, lai: true, den: 1})).ma, 400); ok((await xs({ngay: '2020-01-01', den: s0.cuoi})).ma, 400);
+const sau = await moiDon(8); ok((await xs({ngay: s0.ngay, den: s0.cuoi})).x.n, s0.don.length); const s1 = await so(); ok(s1.don.map(d => d.id), [sau.id], 'đơn mới tới còn nguyên'); ok(s1.an, s0.don.length); ok(await thu(), 29);
+ok((await goi('/api/quan/don', null, nv)).x.don.map(d => d.id), [sau.id]); ok((await goi(`/api/quan/don/${s0.don[0].id}/lam`, {v: 1}, nv)).ma, 404); ok(s1.nhatky[0].viec, 'Xoá doanh thu'); ok(s1.nhatky[0].canh, 1); ok(sau.so > Math.max(...s0.don.map(d => d.so)), true);
+ok((await xs({ngay: s0.ngay, den: s1.cuoi, lai: true})).ma, 200); ok(await thu(), t0 + 29); ok((await xs({het: true, den: s1.cuoi})).ma, 200); ok(await thu(), 0); ok((await xs({het: true, den: s1.cuoi})).ma, 400); ok((await xs({ngay: s0.ngay, den: s1.cuoi, lai: true})).ma, 200); ok(await thu(), t0 + 29);
+
 // Tạm ngưng nhận đơn
 ok((await goi('/api/quan/mo', {mo: false}, nv)).ma, 403, 'nhân viên không ngưng nhận đơn được'); await goi('/api/quan/mo', {mo: false}, chu); ok((await goi('/api/don', don(it))).ma, 403); ok((await goi('/api/quan/don', don(it), nv)).x.nguon, 'quan', 'quán vẫn nhập đơn được');
 await goi('/api/quan/mo', {mo: true}, chu);

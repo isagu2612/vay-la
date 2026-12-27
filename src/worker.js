@@ -4,11 +4,12 @@ import {CHO, coMon, sachMon, tenCho, tien} from '../public/menu.js';
 const BANG = [
  // ban: số bàn, 0 là mang đi. l: đã làm, h: đã huỷ, lm: số món đã làm trước khi sửa, tr: số món trước khi thêm
  // tt: đã tính tiền, bàn trống lại. Chỉ để dọn bàn, doanh thu vẫn tính từ lúc đặt
+ // an: chủ quán đã xoá khỏi doanh thu. Chỉ ẩn đi, vẫn lấy lại được
  // v tăng mỗi lần đổi, để hai người bấm cùng lúc không đè lên nhau; dau là dấu của lần đổi gần nhất
  `CREATE TABLE IF NOT EXISTS don (id INTEGER PRIMARY KEY AUTOINCREMENT, ngay TEXT NOT NULL, so INTEGER NOT NULL, ma TEXT NOT NULL UNIQUE, tao INTEGER NOT NULL, ban INTEGER,
   mon TEXT NOT NULL, g TEXT NOT NULL DEFAULT '', s INTEGER NOT NULL,
   l INTEGER NOT NULL DEFAULT 0, h INTEGER NOT NULL DEFAULT 0, lm TEXT, tr TEXT, nguon TEXT NOT NULL, ip TEXT,
-  v INTEGER NOT NULL DEFAULT 1, dau TEXT, tt INTEGER NOT NULL DEFAULT 0, UNIQUE(ngay, so))`,
+  v INTEGER NOT NULL DEFAULT 1, dau TEXT, tt INTEGER NOT NULL DEFAULT 0, an INTEGER NOT NULL DEFAULT 0, UNIQUE(ngay, so))`,
  `CREATE INDEX IF NOT EXISTS don_ip ON don(ip, tao)`,
  `CREATE INDEX IF NOT EXISTS don_tao ON don(tao)`,
  `CREATE TABLE IF NOT EXISTS nhatky (id INTEGER PRIMARY KEY AUTOINCREMENT, ngay TEXT NOT NULL, luc INTEGER NOT NULL, nguoi TEXT NOT NULL, don INTEGER, so INTEGER, viec TEXT NOT NULL, ct TEXT NOT NULL DEFAULT '', canh INTEGER NOT NULL DEFAULT 0)`,
@@ -23,9 +24,10 @@ let san;
 const taoBang = db => san ??= (async () => {
  await db.batch(BANG.map(s => db.prepare(s)));
  // Kho tạo từ bản cũ chưa có cột tt: thêm vào, đơn của những ngày trước coi như đã tính tiền
- const coTt = () => db.prepare(`SELECT 1 x FROM pragma_table_info('don') WHERE name = 'tt'`).first();
+ const co = c => db.prepare(`SELECT 1 x FROM pragma_table_info('don') WHERE name = ?`).bind(c).first(), coTt = () => co('tt');
  if (!await coTt()) try { await db.batch([db.prepare(`ALTER TABLE don ADD COLUMN tt INTEGER NOT NULL DEFAULT 0`), db.prepare(`UPDATE don SET tt = 1 WHERE ngay < ?`).bind(ngayVN(Date.now()))]); }
  catch (e) { if (!await coTt()) throw e; } // máy chủ khác vừa thêm xong
+ if (!await co('an')) try { await db.prepare(`ALTER TABLE don ADD COLUMN an INTEGER NOT NULL DEFAULT 0`).run(); } catch (e) { if (!await co('an')) throw e; }
 })().catch(e => { san = null; throw e; });
 
 /* ---------- Đồ nghề ---------- */
@@ -131,7 +133,7 @@ async function quan(r, db, duong, b, toi, url, gioiHan) {
  if (duong === '/api/quan/don' && r.method === 'GET') {
   const t = Date.now(), ngay = ngayVN(t), {bien, mo: dangMo} = await docCai(db), v = `${ngay}.${bien}`;
   if (url.searchParams.get('v') === v) return tra({v});
-  const {results, meta} = await db.prepare(`SELECT * FROM don WHERE tao > ? AND (ngay = ? OR (h = 0 AND (l = 0 OR tt = 0))) ORDER BY id`).bind(t - GIU, ngay).all();
+  const {results, meta} = await db.prepare(`SELECT * FROM don WHERE tao > ? AND an = 0 AND (ngay = ? OR (h = 0 AND (l = 0 OR tt = 0))) ORDER BY id`).bind(t - GIU, ngay).all();
   // day: kho dữ liệu đã đầy bao nhiêu phần trăm, chỉ chủ quán thấy
   return tra({v, mo: dangMo === '1', don: results.map(d => choQuan(mo(d))), ...(chuQuan ? {day: Math.floor(meta.size_after / (gioiHan * 1e4))} : {})});
  }
@@ -146,13 +148,13 @@ async function quan(r, db, duong, b, toi, url, gioiHan) {
   const ds = Array.isArray(b.don) ? b.don.filter(Number.isInteger).sort((x, y) => x - y) : [];
   if (!ds.length || ds.length > 90 || !Number.isInteger(b.s)) throw new Loi(400, 'Chưa có đơn nào để tính tiền.');
   const cach = {mat: 'Tiền mặt', ck: 'Chuyển khoản'}[b.cach];
-  const o = ds.map(() => '?').join(), {results} = await db.prepare(`SELECT id, so, ban FROM don WHERE id IN (${o}) ORDER BY id`).bind(...ds).all();
+  const o = ds.map(() => '?').join(), {results} = await db.prepare(`SELECT id, so, ban FROM don WHERE an = 0 AND id IN (${o}) ORDER BY id`).bind(...ds).all();
   const ban = results[0]?.ban || 0;
   if (results.length !== ds.length || results.some(d => (d.ban || 0) !== ban) || (!ban && ds.length > 1)) throw new Loi(400, 'Các đơn này không cùng một bàn.');
   // Chỉ tính khi các đơn và tổng tiền còn đúng như người bấm đang thấy
   const t = Date.now(), dau = crypto.randomUUID(), con = ban ? 'ban = ? AND tao > ?' : 'id = ? AND tao > ?';
   const [kq] = await db.batch([
-   db.prepare(`UPDATE don SET tt = 1, v = v + 1, dau = ? WHERE id IN (${o}) AND (SELECT group_concat(id) || '|' || SUM(s) FROM (SELECT id, s FROM don WHERE ${con} AND h = 0 AND tt = 0 ORDER BY id)) = ?`).bind(dau, ...ds, ban || ds[0], t - GIU, `${ds.join()}|${b.s}`),
+   db.prepare(`UPDATE don SET tt = 1, v = v + 1, dau = ? WHERE id IN (${o}) AND (SELECT group_concat(id) || '|' || SUM(s) FROM (SELECT id, s FROM don WHERE ${con} AND h = 0 AND tt = 0 AND an = 0 ORDER BY id)) = ?`).bind(dau, ...ds, ban || ds[0], t - GIU, `${ds.join()}|${b.s}`),
    db.prepare(`INSERT INTO nhatky (ngay, luc, nguoi, viec, ct) SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM don WHERE id = ? AND dau = ?)`).bind(ngayVN(t), t, toi.ten, 'Tính tiền', `${ban ? tenCho(ban) : 'Mang đi'}, Đơn ${results.map(d => d.so).join(', ')}. ${tien(b.s)}${cach ? '. ' + cach : ''}`, ds[0], dau),
    tangBien(db),
   ]);
@@ -160,7 +162,7 @@ async function quan(r, db, duong, b, toi, url, gioiHan) {
   return tra({xong: true});
  }
  const m = /^\/api\/quan\/don\/(\d+)(?:\/([a-z]+))?$/.exec(duong); if (!m) throw new Loi(404, 'Không có trang này.');
- const d = await layDon(db, 'id', +m[1]);
+ const d = await layDon(db, 'id', +m[1]); if (d.an) throw new Loi(404, 'Chủ quán đã xoá đơn này khỏi sổ.');
  if (r.method === 'GET' && !m[2]) return tra(choQuan(d));
  if (r.method !== 'POST') throw new Loi(405, 'Không làm được.');
  if (b.v !== d.v) throw new Loi(409, 'Đơn vừa có người khác thay đổi. Xem lại rồi bấm lần nữa.');
@@ -189,8 +191,16 @@ async function quan(r, db, duong, b, toi, url, gioiHan) {
 async function chuQuan(r, db, duong, b, toi, url) {
  if (duong === '/api/chu/ngay') {
   const ngay = url.searchParams.get('d') || ngayVN(Date.now()); if (!/^\d{4}-\d\d-\d\d$/.test(ngay)) throw new Loi(400, 'Ngày không đúng.');
-  const [don, nk] = await db.batch([db.prepare(`SELECT * FROM don WHERE ngay = ? ORDER BY id`).bind(ngay), db.prepare(`SELECT luc, nguoi, so, viec, ct, canh FROM nhatky WHERE ngay = ? ORDER BY id DESC LIMIT 1000`).bind(ngay)]);
-  return tra({ngay, don: don.results.map(d => choQuan(mo(d))), nhatky: nk.results});
+  const [don, nk, cuoi] = await db.batch([db.prepare(`SELECT * FROM don WHERE ngay = ? ORDER BY id`).bind(ngay), db.prepare(`SELECT luc, nguoi, so, viec, ct, canh FROM nhatky WHERE ngay = ? ORDER BY id DESC LIMIT 1000`).bind(ngay), db.prepare(`SELECT MAX(id) id FROM don`)]);
+  return tra({ngay, don: don.results.filter(d => !d.an).map(d => choQuan(mo(d))), an: don.results.filter(d => d.an).length, cuoi: cuoi.results[0].id || 0, nhatky: nk.results});
+ }
+ // Xoá doanh thu của một ngày hoặc tất cả, hoặc lấy lại. den: đơn cuối cùng chủ quán đang thấy, đơn tới sau đó không bị xoá lây
+ if (duong === '/api/chu/xoaso' && r.method === 'POST') {
+  const het = b.het === true, lai = b.lai === true; if (het ? lai : !/^\d{4}-\d\d-\d\d$/.test(b.ngay)) throw new Loi(400, 'Ngày không đúng.'); if (!Number.isInteger(b.den)) throw new Loi(400, 'Tải lại trang rồi làm lại nhé.');
+  const dk = `an = ${lai ? 1 : 0} AND id <= ?${het ? '' : ' AND ngay = ?'}`, gt = het ? [b.den] : [b.den, b.ngay];
+  const x = await db.prepare(`SELECT COUNT(*) n, COALESCE(SUM(CASE WHEN h = 0 THEN s END), 0) s FROM don WHERE ${dk}`).bind(...gt).first(); if (!x.n) throw new Loi(400, lai ? 'Không có đơn nào để lấy lại.' : 'Không có đơn nào để xoá.');
+  await db.batch([db.prepare(`UPDATE don SET an = ${lai ? 0 : 1}, v = v + 1 WHERE ${dk}`).bind(...gt), ghiSo(db, toi.ten, lai ? 'Lấy lại doanh thu' : 'Xoá doanh thu', `${het ? 'Tất cả các ngày' : 'Ngày ' + b.ngay.split('-').reverse().join('/')}: ${x.n} đơn, ${tien(x.s)}`, 1), tangBien(db)]);
+  return tra({n: x.n});
  }
  if (duong === '/api/chu/ma' && r.method === 'POST') { // hình mã QR ngân hàng, hiện lúc khách chuyển khoản
   const ma = String(b.ma ?? ''); if (ma && !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(ma)) throw new Loi(400, 'Hình này không dùng được.');
