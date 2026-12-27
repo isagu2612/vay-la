@@ -1,6 +1,6 @@
 // Trang khách đặt món. Nhân viên cũng dùng trang này để nhập hộ (/?ho=1) hoặc sửa đơn (/?sua=số).
 import {CHO, tenCho, tenDon, QUAN, MENU, MON, coMon, chonCua, tienMon, dongGhi, phuThu, hoa, tien} from './menu.js';
-import {$, esc, gio, goi, monBill, LoiMang} from './chung.js';
+import {$, esc, gio, goi, monBill} from './chung.js';
 
 const q = new URLSearchParams(location.search), suaId = /^\d+$/.test(q.get('sua') || '') ? q.get('sua') : '', quan = !!suaId || q.has('ho');
 const nho = (k, v) => { if (quan) return null; try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch {} return null; };
@@ -63,7 +63,7 @@ $('gui').addEventListener('click', async () => {
   if (quan) { await goi('/api/quan/don', don); location.href = '/quan'; return; }
   const kq = await goi('/api/don', don);
   st = trong(); nho('vayla-don', st); nhanDon(kq); moDon();
- } catch (e) { $('bao').textContent = e.ma === 401 ? 'Hết phiên đăng nhập. Mở trang quán đăng nhập lại nhé.' : e.message; if (!(e instanceof LoiMang)) delete st.ma; }
+ } catch (e) { $('bao').textContent = e.ma === 401 ? 'Hết phiên đăng nhập. Mở trang quán đăng nhập lại nhé.' : e.message; if (e.ma < 500) delete st.ma; /* lỗi mạng hay máy chủ thì giữ dấu, đơn có thể đã lưu rồi */ }
  finally { dangGui = false; ve(); }
 });
 
