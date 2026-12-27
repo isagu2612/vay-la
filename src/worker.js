@@ -205,6 +205,9 @@ async function chuQuan(r, db, duong, b, toi, url) {
    if (!khoaHopLe(b.khoa)) throw new Loi(400, 'Mật khẩu không hợp lệ.');
    const muoi = ngauNhien(); await db.batch([db.prepare(`UPDATE nguoi SET muoi = ?, bam = ? WHERE id = ?`).bind(muoi, await bam(muoi + b.khoa), n.id), dangXuat, ghiSo(db, toi.ten, 'Đổi mật khẩu', n.ten)]);
    if (n.id === toi.id) return moPhien(db, url, n);
+  } else if (b.xoa) { // chỉ xoá đăng nhập, đơn và nhật ký vẫn giữ tên người này
+   if (n.vai === 'chu') throw new Loi(400, 'Không xoá được tài khoản chủ quán.');
+   await db.batch([dangXuat, db.prepare(`DELETE FROM nguoi WHERE id = ?`).bind(n.id), ghiSo(db, toi.ten, 'Xoá nhân viên', n.ten)]);
   } else {
    if (n.vai === 'chu') throw new Loi(400, 'Không khoá được tài khoản chủ quán.');
    await db.batch([db.prepare(`UPDATE nguoi SET khoa = ? WHERE id = ?`).bind(b.chan ? 1 : 0, n.id), dangXuat, ghiSo(db, toi.ten, b.chan ? 'Khoá nhân viên' : 'Mở khoá nhân viên', n.ten)]);

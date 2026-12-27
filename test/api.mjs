@@ -88,6 +88,12 @@ let chan = 0; for (let i = 0; i < 32; i++) chan += (await goi('/api/don', don(it
 
 // Khoá nhân viên thì mất quyền ngay; đoán mật khẩu bị chặn
 const ti = (await goi('/api/chu/nguoi', null, chu)).x.find(x => x.ten === 'tí'); await goi('/api/chu/nguoi/' + ti.id, {chan: true}, chu); ok((await goi('/api/quan/don', null, nv)).ma, 401); ok((await goi('/api/vao', {ten: 'tí', khoa: K('c')})).ma, 403);
+// Xoá nhân viên: mất quyền ngay, lịch sử còn nguyên, tạo lại được cùng tên
+await goi('/api/chu/nguoi/' + ti.id, {chan: false}, chu); const nv2 = (await goi('/api/vao', {ten: 'tí', khoa: K('c')})).c, ds2 = (await goi('/api/chu/nguoi', null, chu)).x, boss = ds2.find(x => x.vai === 'chu');
+ok((await goi('/api/chu/nguoi/' + ti.id, {xoa: true}, nv2)).ma, 403); ok((await goi('/api/chu/nguoi/' + boss.id, {xoa: true}, chu)).ma, 400, 'không xoá được chủ quán');
+ok((await goi('/api/chu/nguoi/' + ti.id, {xoa: true}, chu)).ma, 200); ok((await goi('/api/quan/don', null, nv2)).ma, 401); ok((await goi('/api/vao', {ten: 'tí', khoa: K('c')})).ma, 403); ok((await goi('/api/chu/nguoi/' + ti.id, {xoa: true}, chu)).ma, 404);
+const nk2 = (await goi('/api/chu/ngay', null, chu)).x.nhatky; ok(nk2[0].viec, 'Xoá nhân viên'); ok(nk2.some(x => x.viec === 'Huỷ đơn' && x.nguoi === 'tí'), true, 'lịch sử còn nguyên');
+ok((await goi('/api/chu/nguoi', {ten: 'tí', khoa: K('e')}, chu)).ma, 200); ok((await goi('/api/vao', {ten: 'tí', khoa: K('c')})).ma, 403, 'mật khẩu cũ không dùng lại được');
 for (let i = 0; i < 5; i++) ok((await goi('/api/vao', {ten: 'chu', khoa: K('d')})).ma, 403); ok((await goi('/api/vao', {ten: 'chu', khoa: K('a')})).ma, 429);
 ok((await goi('/api/ra', {}, chu)).ma, 200); ok((await goi('/api/chu/ngay', null, chu)).ma, 401);
 console.log(`Đạt hết ${dem} kiểm tra.`);
