@@ -73,12 +73,12 @@ const tinh = (ds, s, c = nv) => goi('/api/quan/tinh', {don: ds, s}, c), moiDon =
 const b1 = await moiDon(5), b2 = await moiDon(5, 'Xúc xích'), b3 = await moiDon(6), m1 = await moiDon(0), m2 = await moiDon(0), xe = async i => (await xem(i)).tt;
 const thu = async () => (await goi('/api/chu/ngay', null, chu)).x.don.filter(x => !x.h).reduce((a, x) => a + x.s, 0), truoc = await thu();
 ok((await tinh([b1.id], 29, '')).ma, 401); ok((await tinh([], 0)).ma, 400);
-ok((await tinh([b1.id], 29)).ma, 409, 'sót đơn cùng bàn thì không cho'); ok((await tinh([b1.id, b2.id], 1)).ma, 409, 'sai tổng'); ok((await tinh([b1.id, b3.id], 58)).ma, 400, 'khác bàn'); ok((await tinh([m1.id, m2.id], 58)).ma, 400, 'mang đi tính từng đơn');
+ok((await tinh([b2.id], b2.s)).ma, 409, 'sót đơn trước của bàn thì không cho'); ok((await tinh([b1.id, b2.id], 1)).ma, 409, 'sai tổng'); ok((await tinh([b1.id, b3.id], 58)).ma, 400, 'khác bàn'); ok((await tinh([m1.id, m2.id], 58)).ma, 400, 'mang đi tính từng đơn');
 ok([await xe(b1.id), await xe(b2.id)], [0, 0]);
 const cung = await Promise.all([1, 2].map(() => tinh([b2.id, b1.id], b1.s + b2.s))); ok(cung.map(x => x.ma).sort(), [200, 409], 'hai người cùng bấm chỉ tính một lần');
 ok([await xe(b1.id), await xe(b2.id), await xe(b3.id)], [1, 1, 0]); ok((await tinh([m2.id], 29)).ma, 200); ok([await xe(m1.id), await xe(m2.id)], [0, 1]);
 const b4 = await moiDon(5); ok((await tinh([b4.id], 29)).ma, 200, 'khách sau bắt đầu lại từ 0');
-ok(await thu(), truoc + 29); const nkt = (await goi('/api/chu/ngay', null, chu)).x.nhatky.filter(x => x.viec === 'Tính tiền'); ok(nkt.length, 3); ok(nkt[2].nguoi, 'tí'); ok(nkt[2].ct, `Bàn 5, Đơn ${b1.so}, ${b2.so}. ${(b1.s + b2.s)}.000đ`);
+ok(await thu(), truoc + 29); { const g1 = await moiDon(9), g2 = await moiDon(9, 'Xúc xích'); ok((await tinh([g1.id], g1.s)).ma, 200, 'gọi thêm lúc đang trả tiền thì vẫn tính được phần đã trả'); ok([await xe(g1.id), await xe(g2.id)], [1, 0]); ok((await tinh([g2.id], g2.s)).ma, 200); } const nkt = (await goi('/api/chu/ngay', null, chu)).x.nhatky.filter(x => x.viec === 'Tính tiền'); ok(nkt.length, 5); ok(nkt[4].nguoi, 'tí'); ok(nkt[4].ct, `Bàn 5, Đơn ${b1.so}, ${b2.so}. ${(b1.s + b2.s)}.000đ`);
 ok((await goi(`/api/quan/don/${b4.id}/huy`, {v: (await xem(b4.id)).v, ly: 'thử huỷ'}, nv)).ma, 403, 'tính tiền rồi nhân viên không huỷ được'); ok((await goi(`/api/quan/don/${b4.id}/huy`, {v: (await xem(b4.id)).v, ly: 'thử huỷ'}, chu)).x.h, 1);
 
 // Tiền mặt hay chuyển khoản, và hình mã ngân hàng

@@ -177,10 +177,10 @@ async function quan(r, db, duong, b, toi, url, gioiHan) {
   const o = ds.map(() => '?').join(), {results} = await db.prepare(`SELECT id, so, ban FROM don WHERE an = 0 AND id IN (${o}) ORDER BY id`).bind(...ds).all();
   const ban = results[0]?.ban || 0;
   if (results.length !== ds.length || results.some(d => (d.ban || 0) !== ban) || (!ban && ds.length > 1)) throw new Loi(400, 'Các đơn này không cùng một bàn.');
-  // Chỉ tính khi các đơn và tổng tiền còn đúng như người bấm đang thấy
-  const t = Date.now(), dau = crypto.randomUUID(), con = ban ? 'ban = ? AND tao > ?' : 'id = ? AND tao > ?';
+  // Chỉ tính khi các đơn và tổng tiền còn đúng như người bấm đang thấy. Đơn gọi thêm sau đó thì ở lại bàn, tính lần sau
+  const t = Date.now(), dau = crypto.randomUUID(), con = `${ban ? 'ban' : 'id'} = ? AND tao > ? AND id <= ?`;
   const [kq] = await db.batch([
-   db.prepare(`UPDATE don SET tt = 1, v = v + 1, dau = ? WHERE id IN (${o}) AND (SELECT group_concat(id) || '|' || SUM(s) FROM (SELECT id, s FROM don WHERE ${con} AND h = 0 AND tt = 0 AND an = 0 ORDER BY id)) = ?`).bind(dau, ...ds, ban || ds[0], t - GIU, `${ds.join()}|${b.s}`),
+   db.prepare(`UPDATE don SET tt = 1, v = v + 1, dau = ? WHERE id IN (${o}) AND (SELECT group_concat(id) || '|' || SUM(s) FROM (SELECT id, s FROM don WHERE ${con} AND h = 0 AND tt = 0 AND an = 0 ORDER BY id)) = ?`).bind(dau, ...ds, ban || ds[0], t - GIU, ds.at(-1), `${ds.join()}|${b.s}`),
    db.prepare(`INSERT INTO nhatky (ngay, luc, nguoi, viec, ct) SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM don WHERE id = ? AND dau = ?)`).bind(ngayVN(t), t, toi.ten, 'Tính tiền', `${ban ? tenCho(ban) : 'Mang đi'}, Đơn ${results.map(d => d.so).join(', ')}. ${tien(b.s)}${cach ? '. ' + cach : ''}`, ds[0], dau),
    tangBien(db),
   ]);

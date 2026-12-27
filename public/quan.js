@@ -6,7 +6,7 @@ import {veQR} from './qr.js';
 let toi = null, don = [], ban = '', dangMo = true, tab = 'don', daBiet = null, homNay = '';
 
 /* ---- Hộp hỏi và thông báo ---- */
-let henLoi; const baoLoi = s => { $('loinhan').textContent = s; $('loinhan').hidden = false; clearTimeout(henLoi); henLoi = setTimeout(() => $('loinhan').hidden = true, 6000); };
+let henLoi; const baoLoi = s => { ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append($('loinhan')); /* nằm trên hộp đang mở, không bị nền tối che */ $('loinhan').textContent = s; $('loinhan').hidden = false; clearTimeout(henLoi); henLoi = setTimeout(() => $('loinhan').hidden = true, 6000); };
 // nut: [[chữ, giá trị, lớp]]; nhap: nhãn ô nhập; trả về {chon, nhap} hoặc null
 const hoi = ({ten, chu = '', hinh = '', nhap, kieu = 'text', it = 3, nut}) => new Promise(xong => {
  const d = $('hoi'); $('hoiten').textContent = ten; $('hoichu').textContent = chu; $('hoihinh').hidden = !hinh; if (hinh) $('hoihinh').src = hinh; $('hoio').hidden = !nhap; $('hoinhan').textContent = nhap || ''; $('hoinhap').value = ''; $('hoinhap').type = kieu; $('hoinhap').autocomplete = kieu === 'password' ? 'new-password' : 'off'; $('hoibao').textContent = '';
@@ -59,7 +59,7 @@ $('moban').addEventListener('click', async e => { const n = e.target.closest('bu
  try {
   if (cach.chon === 'ck') { const {ma} = await goi('/api/quan/ma');
    if (!await hoi({ten: tien(s), chu: ma ? 'Khách quét mã này, nhập đúng số tiền trên. Thấy tiền vào tài khoản rồi mới bấm Đã nhận tiền.' : 'Chưa có mã trong máy. Cho khách quét mã ở quán, hoặc chủ quán thêm mã trong Cài đặt.', hinh: ma, nut: [['Đã nhận tiền', 'ok']]})) return; }
-  await goi('/api/quan/tinh', {don: ds.map(d => d.id), s, cach: cach.chon}); don = don.map(d => ds.some(y => y.id === d.id) ? {...d, tt: 1} : d); if (b || !cuaBan(0).length) $('moban').close(); }
+  await goi('/api/quan/tinh', {don: ds.map(d => d.id), s, cach: cach.chon}); don = don.map(d => ds.some(y => y.id === d.id) ? {...d, tt: 1} : d); const con = cuaBan(b); if (!con.length) $('moban').close(); else if (b) baoLoi(`${tenCho(b)} vừa gọi thêm, còn ${tien(cong(con))} chưa tính tiền.`); }
  catch (e) { if (e.ma === 401) { $('moban').close(); return manVao(); } baoLoi(e.message); }
  ban = ''; veCacBan(); veBang(); lay(); });
 
