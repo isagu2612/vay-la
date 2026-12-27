@@ -91,10 +91,18 @@ $('bang').addEventListener('click', async e => { const n = e.target.closest('.tr
 $('mo').addEventListener('click', async () => { if (dangMo && !await hoi({ten: 'Ngưng nhận đơn?', chu: 'Khách quét mã sẽ thấy báo quán tạm ngưng. Quán vẫn tự nhập đơn được.', nut: [['Ngưng nhận', 'ok', 'tat']]})) return; try { await goi('/api/quan/mo', {mo: !dangMo}); lay(); } catch (e) { baoLoi(e.message); } });
 
 /* ---- Tự cập nhật và chuông ---- */
-let am, coChuong = false;
-const keu = () => { if (!coChuong || !am) return; [0, .22, .44].forEach((t, i) => { const o = am.createOscillator(), g = am.createGain(); o.frequency.value = [880, 1175, 1568][i]; g.gain.setValueAtTime(.0001, am.currentTime + t); g.gain.exponentialRampToValueAtTime(.5, am.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, am.currentTime + t + .35); o.connect(g).connect(am.destination); o.start(am.currentTime + t); o.stop(am.currentTime + t + .4); }); };
-const veChuong = () => { $('chuong').textContent = coChuong ? 'Chuông: bật' : 'Bấm để bật chuông'; $('chuong').classList.toggle('tat', !coChuong); };
-$('chuong').addEventListener('click', async () => { coChuong = !coChuong; if (coChuong) { am ??= new AudioContext(); await am.resume(); keu(); } veChuong(); });
+let am, loa, coChuong = false;
+// Có đơn mới: chuông ba hồi, rung (iPhone không cho trang web rung), chớp viền màn hình
+const keu = async () => { navigator.vibrate?.([300, 150, 300, 150, 600]); const m = document.body; m.classList.remove('comoi'); void m.offsetWidth; m.classList.add('comoi'); setTimeout(() => m.classList.remove('comoi'), 3000);
+ if (!coChuong || !am) return; if (am.state !== 'running') await Promise.race([am.resume(), new Promise(r => setTimeout(r, 500))]).catch(() => {}); veChuong(); if (am.state !== 'running') return;
+ for (let h = 0; h < 3; h++) [880, 1175, 1568].forEach((f, i) => { const o = am.createOscillator(), g = am.createGain(), t = am.currentTime + h * .9 + i * .2; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(1, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .4); o.connect(g).connect(loa); o.start(t); o.stop(t + .45); }); };
+const veChuong = () => { const chay = coChuong && am.state === 'running'; $('chuong').textContent = chay ? 'Chuông: bật' : 'Bấm để bật chuông'; $('chuong').classList.toggle('tat', !chay); };
+const moLoa = async () => { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} // iPhone gạt im lặng vẫn kêu
+ if (!am) { am = new AudioContext(); loa = am.createDynamicsCompressor(); loa.connect(am.destination); am.onstatechange = () => veChuong(); } coChuong = true; await am.resume(); };
+const nhoChuong = v => { try { if (v === undefined) return localStorage.getItem('vayla-chuong') === '1'; localStorage.setItem('vayla-chuong', v ? '1' : '0'); } catch {} return false; };
+$('chuong').addEventListener('click', async () => { if (coChuong && am.state === 'running') { coChuong = false; nhoChuong(false); return veChuong(); } nhoChuong(true); await moLoa(); keu(); });
+// Máy đã bật chuông lần trước, hoặc loa bị ngắt lúc khoá máy: chạm vào đâu trên trang cũng bật lại
+for (const k of ['touchend', 'click']) document.addEventListener(k, e => { if (toi && nhoChuong() && !(coChuong && am.state === 'running') && !e.target.closest?.('#chuong')) moLoa().then(veChuong, () => {}); });
 let khoaMan; const giuSang = async () => { try { if (toi && !document.hidden) khoaMan = await navigator.wakeLock?.request('screen'); } catch {} };
 const veDay = p => { $('sapday').hidden = !(p >= 90); $('sapday').textContent = p >= 100 ? 'Chỗ lưu đơn đã đầy, web có thể không nhận được đơn mới. Báo ngay cho người làm web!' : `Chỗ lưu đơn đã đầy ${p}%. Báo người làm web xử lý sớm, đầy hẳn thì web không nhận được đơn mới!`; };
 let dangLay = false;
