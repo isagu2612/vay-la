@@ -15,6 +15,7 @@
 <button class="nut">Đăng nhập</button><p class="bao" role="alert"></p></form>
 
 <section id="t-don" hidden><div class="thanhcu"><a class="nut" href="/?ho=1">Nhập đơn</a><button class="nut nhat" id="chuong"></button><button class="nut nhat chuquan" id="mo"></button></div>
+<h3 class="tenban">Tính tiền theo bàn</h3><div id="cacban"></div>
 <div id="bang"></div><p class="cuoi"><span id="toi"></span> <button class="lienket" id="ra">Đăng xuất</button></p></section>
 
 <section id="t-so" hidden><div class="thanhcu"><h2>Chốt caaa</h2><label class="o">Ngày<input type="date" id="ngay"></label></div><div id="so"></div></section>
@@ -25,6 +26,7 @@
 </div>
 <div id="maqr"><h3>Mã QR cho khách đặt món</h3><p>Mỗi bàn một mã. Mã cuối cùng không ghi số bàn, để dán ở xe nước cho khách mua mang đi. In ra khổ A4, mỗi tờ 4 mã. Các mã này mở trang <b id="diachi"></b>.</p><button class="nut" id="in">In tất cả mã QR</button><div id="poster"></div></div></section>
 </main>
+<dialog id="moban" aria-labelledby="tenmoban"><div class="giay" id="trongban"></div><div class="hai" id="nutban"></div></dialog>
 <dialog id="hoi" aria-labelledby="hoiten"><form method="dialog" class="giay"><h2 id="hoiten"></h2><p id="hoichu"></p><label class="o" id="hoio"><span id="hoinhan"></span><input id="hoinhap" maxlength="200" autocomplete="off"></label><p class="bao" id="hoibao" role="alert"></p></form><div class="hai" id="hoinut"></div></dialog>
 <p id="loinhan" role="alert" hidden></p>
 <script type="module" src="quan.js"></script></body></html>

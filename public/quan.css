@@ -41,3 +41,10 @@ header nav button[aria-current]{text-decoration:underline;text-decoration-color:
 #hoichu{margin-top:10px}
 @media print{@page{size:A4;margin:10mm}body{background:#fff}header,.cotcai,#t-cai>h2,#maqr>h3,#maqr>p,#in,#loinhan,#matmang,#sapday{display:none!important}main.w{padding:0;max-width:none;min-height:0}#maqr{margin:0}#poster{grid-template-columns:1fr 1fr;gap:8mm;margin:0}.the{height:130mm;padding:6mm;box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}.the img{width:34mm}.the b{font-size:30pt}.the .qr svg{width:64mm;margin:auto}.the span{font-size:14pt}}
 #dahuy{margin-top:26px}#dahuy summary{display:inline-flex;align-items:center;gap:10px;min-height:48px;font-size:18px;font-weight:600;cursor:pointer}#dahuy summary::before{content:'›';font-size:24px;transition:transform .2s}#dahuy[open] summary::before{transform:rotate(90deg)}#dahuy summary::-webkit-details-marker{display:none}#dahuy summary b{min-width:28px;padding:0 8px;border:2px solid var(--nau);border-radius:99px;font-size:15px;text-align:center}
+.tenban{margin:0 0 10px;font-size:18px}
+#cacban{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+#cacban button{display:grid;gap:2px;min-height:58px;padding:8px 4px;border:2px solid var(--vien);border-radius:14px;background:none;color:var(--nau);font:400 14px/1.3 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}
+#cacban b{font-size:16px}#cacban .co{border-color:var(--nau);background:var(--trung)}#cacban .co span{font-weight:700}
+#trongban h3{display:flex;justify-content:space-between;gap:12px}#trongban em{font-style:normal;color:#a3180d}#trongban em.roi{color:#1f6b3a}
+#trongban li{display:flex;justify-content:space-between;gap:12px;font-size:18px;font-weight:600}#trongban li>b{font-size:18px;line-height:1.3;white-space:nowrap}#trongban p{margin-top:14px;text-align:center}
+#trongban section .nut{width:100%;margin-top:6px}#nutban:not(:has([data-tinh])){grid-template-columns:1fr}

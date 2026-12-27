@@ -37,7 +37,7 @@ for (const k of ['ip', 'dau', 'v']) assert.ok(!(k in a.x), k);
 
 // Nhân viên làm việc
 const xem = async i => (await goi('/api/quan/don/' + i, null, nv)).x, I = a.x.id;
-const bam = async (viec, h = {}, c = nv) => goi(`/api/quan/don/${I}/${viec}`, {v: (await xem(I)).v, ...h}, c);
+const bam = async (viec, h = {}, c = viec === 'sua' ? chu : nv) => goi(`/api/quan/don/${I}/${viec}`, {v: (await xem(I)).v, ...h}, c);
 const ds = (await goi('/api/quan/don', null, nv)).x; ok(ds.don.length, 5); ok((await goi('/api/quan/don?v=' + ds.v, null, nv)).x, {v: ds.v}, 'không có gì mới thì trả gọn');
 ok((await bam('nhan')).ma, 404, 'không còn bước nhận đơn'); ok((await bam('lam')).x.l, 1);
 
@@ -45,6 +45,8 @@ ok((await bam('nhan')).ma, 404, 'không còn bước nhận đơn'); ok((await b
 ok((await goi(`/api/don/${d1.ma}/them`, {lan: id(), mon: [{k: 'Trà dâu', n: 1}]})).ma, 404, 'khách không sửa được đơn cũ');
 let t = await bam('sua', {mon: [{k: 'Trà dâu', n: 3}, {k: 'Cá viên phần 30k', n: 1, c: [['Sốt mắm']]}, {k: 'Trà kiwi nho xanh', n: 1}]}); ok([t.x.s, t.x.l], [151, 0]);
 let q = await xem(I); ok(q.lm, {'Trà dâu': 2, 'Cá viên phần 30k': 1}); ok(q.tr, q.lm);
+
+ok((await bam('sua', {mon: [{k: 'Trà dâu', n: 9}]}, nv)).ma, 403, 'nhân viên không sửa được đơn');
 
 // Hai người bấm cùng lúc: chỉ một người được
 const v = (await xem(I)).v, hai = await Promise.all([1, 2].map(() => goi(`/api/quan/don/${I}/lam`, {v}, nv))); ok(hai.map(x => x.ma).sort(), [200, 409]);
@@ -65,6 +67,19 @@ ok((await goi("/api/chu/ngay?d=2020-01-01'--", null, chu)).ma, 400);
 
 // Dung lượng kho dữ liệu: chỉ chủ quán thấy
 ok(Number.isInteger((await goi('/api/quan/don', null, chu)).x.day), true); ok('day' in (await goi('/api/quan/don', null, nv)).x, false);
+
+// Tính tiền: cộng cả bàn, đúng tổng mới cho, xong thì bàn trống mà doanh thu giữ nguyên
+const tinh = (ds, s, c = nv) => goi('/api/quan/tinh', {don: ds, s}, c), moiDon = async (ban, k = 'Trà dâu') => (await goi('/api/quan/don', don([{k, n: 1}], {ban}), nv)).x;
+const b1 = await moiDon(5), b2 = await moiDon(5, 'Xúc xích'), b3 = await moiDon(6), m1 = await moiDon(0), m2 = await moiDon(0), xe = async i => (await xem(i)).tt;
+const thu = async () => (await goi('/api/chu/ngay', null, chu)).x.don.filter(x => !x.h).reduce((a, x) => a + x.s, 0), truoc = await thu();
+ok((await tinh([b1.id], 29, '')).ma, 401); ok((await tinh([], 0)).ma, 400);
+ok((await tinh([b1.id], 29)).ma, 409, 'sót đơn cùng bàn thì không cho'); ok((await tinh([b1.id, b2.id], 1)).ma, 409, 'sai tổng'); ok((await tinh([b1.id, b3.id], 58)).ma, 400, 'khác bàn'); ok((await tinh([m1.id, m2.id], 58)).ma, 400, 'mang đi tính từng đơn');
+ok([await xe(b1.id), await xe(b2.id)], [0, 0]);
+const cung = await Promise.all([1, 2].map(() => tinh([b2.id, b1.id], b1.s + b2.s))); ok(cung.map(x => x.ma).sort(), [200, 409], 'hai người cùng bấm chỉ tính một lần');
+ok([await xe(b1.id), await xe(b2.id), await xe(b3.id)], [1, 1, 0]); ok((await tinh([m2.id], 29)).ma, 200); ok([await xe(m1.id), await xe(m2.id)], [0, 1]);
+const b4 = await moiDon(5); ok((await tinh([b4.id], 29)).ma, 200, 'khách sau bắt đầu lại từ 0');
+ok(await thu(), truoc + 29); const nkt = (await goi('/api/chu/ngay', null, chu)).x.nhatky.filter(x => x.viec === 'Tính tiền'); ok(nkt.length, 3); ok(nkt[2].nguoi, 'tí'); ok(nkt[2].ct, `Bàn 5, Đơn ${b1.so}, ${b2.so}. ${(b1.s + b2.s)}.000đ`);
+ok((await goi(`/api/quan/don/${b4.id}/huy`, {v: (await xem(b4.id)).v, ly: 'thử huỷ'}, nv)).ma, 403, 'tính tiền rồi nhân viên không huỷ được'); ok((await goi(`/api/quan/don/${b4.id}/huy`, {v: (await xem(b4.id)).v, ly: 'thử huỷ'}, chu)).x.h, 1);
 
 // Tạm ngưng nhận đơn
 ok((await goi('/api/quan/mo', {mo: false}, nv)).ma, 403, 'nhân viên không ngưng nhận đơn được'); await goi('/api/quan/mo', {mo: false}, chu); ok((await goi('/api/don', don(it))).ma, 403); ok((await goi('/api/quan/don', don(it), nv)).x.nguon, 'quan', 'quán vẫn nhập đơn được');
