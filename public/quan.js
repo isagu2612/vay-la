@@ -92,10 +92,10 @@ $('mo').addEventListener('click', async () => { if (dangMo && !await hoi({ten: '
 
 /* ---- Tự cập nhật và chuông ---- */
 let am, loa, coChuong = false;
-// Có đơn mới: chuông ba hồi, rung (iPhone không cho trang web rung), chớp viền màn hình
-const keu = async () => { navigator.vibrate?.([300, 150, 300, 150, 600]); const m = document.body; m.classList.remove('comoi'); void m.offsetWidth; m.classList.add('comoi'); setTimeout(() => m.classList.remove('comoi'), 3000);
+// Có đơn mới: một tiếng ting và rung nhẹ (iPhone không cho trang web rung)
+const keu = async () => { navigator.vibrate?.(300);
  if (!coChuong || !am) return; if (am.state !== 'running') await Promise.race([am.resume(), new Promise(r => setTimeout(r, 500))]).catch(() => {}); veChuong(); if (am.state !== 'running') return;
- for (let h = 0; h < 3; h++) [880, 1175, 1568].forEach((f, i) => { const o = am.createOscillator(), g = am.createGain(), t = am.currentTime + h * .9 + i * .2; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(1, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .4); o.connect(g).connect(loa); o.start(t); o.stop(t + .45); }); };
+ const t = am.currentTime; for (const [f, to, dai] of [[1568, .9, 1.1], [3136, .3, .6]]) { const o = am.createOscillator(), g = am.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(to, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dai); o.connect(g).connect(loa); o.start(t); o.stop(t + dai + .05); } };
 const veChuong = () => { const chay = coChuong && am.state === 'running'; $('chuong').textContent = chay ? 'Chuông: bật' : 'Bấm để bật chuông'; $('chuong').classList.toggle('tat', !chay); };
 const moLoa = async () => { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} // iPhone gạt im lặng vẫn kêu
  if (!am) { am = new AudioContext(); loa = am.createDynamicsCompressor(); loa.connect(am.destination); am.onstatechange = () => veChuong(); } coChuong = true; await am.resume(); };
