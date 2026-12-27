@@ -9,8 +9,8 @@ let toi = null, don = [], ban = '', dangMo = true, tab = 'don', daBiet = null, h
 let henLoi; const baoLoi = s => { $('loinhan').textContent = s; $('loinhan').hidden = false; clearTimeout(henLoi); henLoi = setTimeout(() => $('loinhan').hidden = true, 6000); };
 // nut: [[chữ, giá trị, lớp]]; nhap: nhãn ô nhập; trả về {chon, nhap} hoặc null
 const hoi = ({ten, chu = '', hinh = '', nhap, kieu = 'text', it = 3, nut}) => new Promise(xong => {
- const d = $('hoi'); $('hoiten').textContent = ten; $('hoichu').textContent = chu; $('hoihinh').hidden = !hinh; if (hinh) $('hoihinh').src = hinh; $('hoinut').classList.toggle('ba', nut.length === 2); $('hoio').hidden = !nhap; $('hoinhan').textContent = nhap || ''; $('hoinhap').value = ''; $('hoinhap').type = kieu; $('hoinhap').autocomplete = kieu === 'password' ? 'new-password' : 'off'; $('hoibao').textContent = '';
- $('hoinut').innerHTML = [...nut, ['Thôi', '', 'nhat']].map(([c, v, l = '']) => `<button class="nut ${l}" value="${v}">${esc(c)}</button>`).join('');
+ const d = $('hoi'); $('hoiten').textContent = ten; $('hoichu').textContent = chu; $('hoihinh').hidden = !hinh; if (hinh) $('hoihinh').src = hinh; $('hoio').hidden = !nhap; $('hoinhan').textContent = nhap || ''; $('hoinhap').value = ''; $('hoinhap').type = kieu; $('hoinhap').autocomplete = kieu === 'password' ? 'new-password' : 'off'; $('hoibao').textContent = '';
+ $('hoinut').innerHTML = [...nut, ['✕', '', 'nhat']].map(([c, v, l = '']) => `<button class="nut ${l}" value="${v}"${v ? '' : ' aria-label="Thôi"'}>${esc(c)}</button>`).join('');
  const chon = v => { if (v && nhap && $('hoinhap').value.trim().length < it) { $('hoibao').textContent = `Cần ít nhất ${it} ký tự.`; $('hoinhap').focus(); return; } const kq = v ? {chon: v, nhap: $('hoinhap').value} : null; $('hoinhap').value = ''; d.close(); xong(kq); };
  $('hoinut').onclick = e => { const b = e.target.closest('button'); if (b) chon(b.value); };
  d.querySelector('form').onsubmit = e => { e.preventDefault(); if (nut.length === 1) chon(nut[0][1]); };
