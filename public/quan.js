@@ -8,8 +8,8 @@ let toi = null, don = [], ban = '', dangMo = true, tab = 'don', daBiet = null, h
 /* ---- Hộp hỏi và thông báo ---- */
 let henLoi; const baoLoi = s => { $('loinhan').textContent = s; $('loinhan').hidden = false; clearTimeout(henLoi); henLoi = setTimeout(() => $('loinhan').hidden = true, 6000); };
 // nut: [[chữ, giá trị, lớp]]; nhap: nhãn ô nhập; trả về {chon, nhap} hoặc null
-const hoi = ({ten, chu = '', nhap, kieu = 'text', it = 3, nut}) => new Promise(xong => {
- const d = $('hoi'); $('hoiten').textContent = ten; $('hoichu').textContent = chu; $('hoio').hidden = !nhap; $('hoinhan').textContent = nhap || ''; $('hoinhap').value = ''; $('hoinhap').type = kieu; $('hoinhap').autocomplete = kieu === 'password' ? 'new-password' : 'off'; $('hoibao').textContent = '';
+const hoi = ({ten, chu = '', hinh = '', nhap, kieu = 'text', it = 3, nut}) => new Promise(xong => {
+ const d = $('hoi'); $('hoiten').textContent = ten; $('hoichu').textContent = chu; $('hoihinh').hidden = !hinh; if (hinh) $('hoihinh').src = hinh; $('hoinut').classList.toggle('ba', nut.length === 2); $('hoio').hidden = !nhap; $('hoinhan').textContent = nhap || ''; $('hoinhap').value = ''; $('hoinhap').type = kieu; $('hoinhap').autocomplete = kieu === 'password' ? 'new-password' : 'off'; $('hoibao').textContent = '';
  $('hoinut').innerHTML = [...nut, ['Thôi', '', 'nhat']].map(([c, v, l = '']) => `<button class="nut ${l}" value="${v}">${esc(c)}</button>`).join('');
  const chon = v => { if (v && nhap && $('hoinhap').value.trim().length < it) { $('hoibao').textContent = `Cần ít nhất ${it} ký tự.`; $('hoinhap').focus(); return; } const kq = v ? {chon: v, nhap: $('hoinhap').value} : null; $('hoinhap').value = ''; d.close(); xong(kq); };
  $('hoinut').onclick = e => { const b = e.target.closest('button'); if (b) chon(b.value); };
@@ -55,8 +55,11 @@ $('moban').addEventListener('close', () => dangMoBan = null);
 $('moban').addEventListener('click', async e => { const n = e.target.closest('button'); if (!n) return; if ('dong' in n.dataset) return $('moban').close();
  const b = dangMoBan, ds = b ? cuaBan(b) : cuaBan(0).filter(d => d.id === +n.dataset.tinh); if (!ds.length) return;
  const s = cong(ds), chua = ds.filter(d => !d.l).length;
- if (!await hoi({ten: tien(s), chu: `${b ? tenCho(b) : tenDon(ds[0])} đã trả tiền?${b ? ' Bấm xong bàn sẽ trống lại.' : ''}${chua ? ` Còn ${b ? chua + ' đơn' : 'đơn này'} chưa làm xong, đơn vẫn nằm trong mục Cần làm.` : ''}`, nut: [['Tính tiền', 'ok']]})) return;
- try { await goi('/api/quan/tinh', {don: ds.map(d => d.id), s}); don = don.map(d => ds.some(y => y.id === d.id) ? {...d, tt: 1} : d); if (b || !cuaBan(0).length) $('moban').close(); }
+ const cach = await hoi({ten: tien(s), chu: `${b ? tenCho(b) : tenDon(ds[0])} trả bằng gì?${b ? ' Tính tiền xong bàn sẽ trống lại.' : ''}${chua ? ` Còn ${b ? chua + ' đơn' : 'đơn này'} chưa làm xong, đơn vẫn nằm trong mục Cần làm.` : ''}`, nut: [['Tiền mặt', 'mat'], ['Chuyển khoản', 'ck']]}); if (!cach) return;
+ try {
+  if (cach.chon === 'ck') { const {ma} = await goi('/api/quan/ma');
+   if (!await hoi({ten: tien(s), chu: ma ? 'Khách quét mã này, nhập đúng số tiền trên. Thấy tiền vào tài khoản rồi mới bấm Đã nhận tiền.' : 'Chưa có mã trong máy. Cho khách quét mã ở quán, hoặc chủ quán thêm mã trong Cài đặt.', hinh: ma, nut: [['Đã nhận tiền', 'ok']]})) return; }
+  await goi('/api/quan/tinh', {don: ds.map(d => d.id), s, cach: cach.chon}); don = don.map(d => ds.some(y => y.id === d.id) ? {...d, tt: 1} : d); if (b || !cuaBan(0).length) $('moban').close(); }
  catch (e) { if (e.ma === 401) { $('moban').close(); return manVao(); } baoLoi(e.message); }
  ban = ''; veCacBan(); veBang(); lay(); });
 
@@ -122,7 +125,15 @@ $('so').addEventListener('click', async e => { if (e.target.id !== 'chep') retur
 
 /* ---- Cài đặt ---- */
 const layNguoi = async () => { $('nguoi').innerHTML = (await goi('/api/chu/nguoi')).map(n => `<li data-id="${n.id}" data-ten="${esc(n.ten)}"><span><b>${esc(n.ten)}</b>${n.vai === 'chu' ? ' (chủ quán)' : n.khoa ? ' (đang khoá)' : ''}</span><button class="lienket" data-n="mk">Đổi mật khẩu</button>${n.vai === 'chu' ? '' : `<button class="lienket" data-n="${n.khoa ? 'mo' : 'chan'}">${n.khoa ? 'Mở khoá' : 'Khoá'}</button><button class="lienket" data-n="xoa">Xoá</button>`}</li>`).join(''); };
-const layCai = async () => { try { await layNguoi(); $('poster').innerHTML = CHO.map(b => `<div class="the"><img src="logo-lon.webp" alt="Vậy Là..." width="1008" height="738">${b ? `<b>${tenCho(b)}</b>` : ''}<div class="qr">${veQR(`${location.origin}/${b ? '?ban=' + b : ''}`)}</div><span>Quét mã để đặt món</span></div>`).join(''); $('diachi').textContent = location.host; } catch (e) { e.ma === 401 ? manVao() : baoLoi(e.message); } };
+const layMa = async () => { const {ma} = await goi('/api/quan/ma'); $('hinhck').hidden = $('gock').hidden = !ma; if (ma) $('hinhck').src = ma; $('chonck').textContent = ma ? 'Đổi hình khác' : 'Chọn hình mã QR'; };
+const luuMa = async ma => { try { await goi('/api/chu/ma', {ma}); await layMa(); } catch (e) { e.ma === 401 ? manVao() : baoLoi(e.message); } };
+$('chonck').addEventListener('click', () => $('tepck').click());
+$('tepck').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; let a;
+ try { a = await createImageBitmap(f); } catch { return baoLoi('Không mở được hình này. Chọn hình khác nhé.'); }
+ const k = Math.min(1, 1200 / Math.max(a.width, a.height)), c = document.createElement('canvas'); c.width = Math.round(a.width * k); c.height = Math.round(a.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(a, 0, 0, c.width, c.height);
+ const ma = c.toDataURL('image/jpeg', .85); if (await hoi({ten: 'Dùng mã này?', chu: 'Xem kỹ đúng tên và ngân hàng của quán. Tiền khách chuyển sẽ vào tài khoản này.', hinh: ma, nut: [['Dùng mã này', 'ok']]})) await luuMa(ma); });
+$('gock').addEventListener('click', async () => { if (await hoi({ten: 'Gỡ mã chuyển khoản?', chu: 'Bấm Chuyển khoản sẽ không hiện mã nữa.', nut: [['Gỡ', 'ok', 'tat']]})) await luuMa(''); });
+const layCai = async () => { try { await Promise.all([layNguoi(), layMa()]); $('poster').innerHTML = CHO.map(b => `<div class="the"><img src="logo-lon.webp" alt="Vậy Là..." width="1008" height="738">${b ? `<b>${tenCho(b)}</b>` : ''}<div class="qr">${veQR(`${location.origin}/${b ? '?ban=' + b : ''}`)}</div><span>Quét mã để đặt món</span></div>`).join(''); $('diachi').textContent = location.host; } catch (e) { e.ma === 401 ? manVao() : baoLoi(e.message); } };
 guiForm($('themnv'), async () => { const ten = $('nvten').value, mk = $('nvmk').value; await goi('/api/chu/nguoi', {ten, khoa: await khoa(ten, mk)}); $('themnv').reset(); await layNguoi(); return 'Đã thêm.'; });
 $('nguoi').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const {id, ten} = b.closest('li').dataset, v = b.dataset.n; let x = {chan: v === 'chan'};
  if (v === 'mk') { const k = await hoi({ten: 'Đổi mật khẩu', chu: `Cho ${ten}. Các máy đang đăng nhập tên này sẽ bị đăng xuất.`, nhap: 'Mật khẩu mới, ít nhất 8 ký tự', kieu: 'password', it: 8, nut: [['Đổi', 'ok']]}); if (!k) return; x = {khoa: await khoa(ten, k.nhap)}; }

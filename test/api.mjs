@@ -81,6 +81,14 @@ const b4 = await moiDon(5); ok((await tinh([b4.id], 29)).ma, 200, 'khách sau b�
 ok(await thu(), truoc + 29); const nkt = (await goi('/api/chu/ngay', null, chu)).x.nhatky.filter(x => x.viec === 'Tính tiền'); ok(nkt.length, 3); ok(nkt[2].nguoi, 'tí'); ok(nkt[2].ct, `Bàn 5, Đơn ${b1.so}, ${b2.so}. ${(b1.s + b2.s)}.000đ`);
 ok((await goi(`/api/quan/don/${b4.id}/huy`, {v: (await xem(b4.id)).v, ly: 'thử huỷ'}, nv)).ma, 403, 'tính tiền rồi nhân viên không huỷ được'); ok((await goi(`/api/quan/don/${b4.id}/huy`, {v: (await xem(b4.id)).v, ly: 'thử huỷ'}, chu)).x.h, 1);
 
+// Tiền mặt hay chuyển khoản, và hình mã ngân hàng
+const cachCuoi = async cach => { const d = await moiDon(7); ok((await goi('/api/quan/tinh', {don: [d.id], s: 29, cach}, nv)).ma, 200); return (await goi('/api/chu/ngay', null, chu)).x.nhatky.find(x => x.viec === 'Tính tiền').ct; };
+ok((await cachCuoi('mat')).endsWith('. Tiền mặt'), true); ok((await cachCuoi('ck')).endsWith('. Chuyển khoản'), true); ok((await cachCuoi('bậy')).endsWith('29.000đ'), true);
+const hinh = 'data:image/jpeg;base64,' + 'A'.repeat(400000);
+ok((await goi('/api/quan/ma')).ma, 401); ok((await goi('/api/quan/ma', null, nv)).x, {ma: ''}); ok((await goi('/api/chu/ma', {ma: hinh}, nv)).ma, 403, 'nhân viên không đổi mã được');
+ok((await goi('/api/chu/ma', {ma: 'javascript:1'}, chu)).ma, 400); ok((await goi('/api/chu/ma', {ma: hinh}, chu)).ma, 200); ok((await goi('/api/quan/ma', null, nv)).x.ma === hinh, true);
+ok((await goi('/api/chu/ma', {ma: hinh + 'A'.repeat(300000)}, chu)).ma, 413); ok((await goi('/api/chu/ma', {ma: ''}, chu)).ma, 200); ok((await goi('/api/quan/ma', null, nv)).x, {ma: ''});
+
 // Tạm ngưng nhận đơn
 ok((await goi('/api/quan/mo', {mo: false}, nv)).ma, 403, 'nhân viên không ngưng nhận đơn được'); await goi('/api/quan/mo', {mo: false}, chu); ok((await goi('/api/don', don(it))).ma, 403); ok((await goi('/api/quan/don', don(it), nv)).x.nguon, 'quan', 'quán vẫn nhập đơn được');
 await goi('/api/quan/mo', {mo: true}, chu);

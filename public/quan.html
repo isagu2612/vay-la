@@ -23,10 +23,11 @@
 <section id="t-cai" hidden><h2>Cài đặt</h2><div class="cotcai">
 <div><h3>Nhân viên</h3><ul id="nguoi"></ul>
 <form id="themnv"><label class="o">Tên đăng nhập mới<input id="nvten" maxlength="30" autocomplete="off" autocapitalize="none" required></label><label class="o">Mật khẩu, ít nhất 8 ký tự<input id="nvmk" type="password" autocomplete="new-password" minlength="8" required></label><button class="nut">Thêm nhân viên</button><p class="bao" role="status"></p></form></div>
+<div id="mack"><h3>Mã chuyển khoản</h3><p>Hình mã QR ngân hàng của quán. Hiện lên cho khách quét khi bấm Tính tiền rồi chọn Chuyển khoản.</p><img id="hinhck" alt="Mã chuyển khoản đang dùng" hidden><input type="file" id="tepck" accept="image/*" hidden><button class="nut" id="chonck">Chọn hình mã QR</button> <button class="lienket" id="gock" hidden>Gỡ mã</button></div>
 </div>
 <div id="maqr"><h3>Mã QR cho khách đặt món</h3><p>Mỗi bàn một mã. Mã cuối cùng không ghi số bàn, để dán ở xe nước cho khách mua mang đi. In ra khổ A4, mỗi tờ 4 mã. Các mã này mở trang <b id="diachi"></b>.</p><button class="nut" id="in">In tất cả mã QR</button><div id="poster"></div></div></section>
 </main>
 <dialog id="moban" aria-labelledby="tenmoban"><div class="giay" id="trongban"></div><div class="hai" id="nutban"></div></dialog>
-<dialog id="hoi" aria-labelledby="hoiten"><form method="dialog" class="giay"><h2 id="hoiten"></h2><p id="hoichu"></p><label class="o" id="hoio"><span id="hoinhan"></span><input id="hoinhap" maxlength="200" autocomplete="off"></label><p class="bao" id="hoibao" role="alert"></p></form><div class="hai" id="hoinut"></div></dialog>
+<dialog id="hoi" aria-labelledby="hoiten"><form method="dialog" class="giay"><h2 id="hoiten"></h2><p id="hoichu"></p><img id="hoihinh" alt="Mã QR chuyển khoản" hidden><label class="o" id="hoio"><span id="hoinhan"></span><input id="hoinhap" maxlength="200" autocomplete="off"></label><p class="bao" id="hoibao" role="alert"></p></form><div class="hai" id="hoinut"></div></dialog>
 <p id="loinhan" role="alert" hidden></p>
 <script type="module" src="quan.js"></script></body></html>

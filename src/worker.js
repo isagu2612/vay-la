@@ -38,7 +38,7 @@ const ngayVN = ms => new Date(ms + 7 * 36e5).toISOString().slice(0, 10); // gi�
 const chu = (x, dai) => String(x ?? '').normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, dai);
 const soMon = ds => Object.fromEntries(ds.map(x => [x.k, x.n]));
 const tangBien = db => db.prepare(`UPDATE cai SET gt = gt + 1 WHERE k = 'bien'`);
-const docCai = async db => Object.fromEntries((await db.prepare(`SELECT k, gt FROM cai`).all()).results.map(x => [x.k, x.gt]));
+const docCai = async db => Object.fromEntries((await db.prepare(`SELECT k, gt FROM cai WHERE k IN ('bien', 'mo')`).all()).results.map(x => [x.k, x.gt]));
 const mo = d => ({...d, mon: JSON.parse(d.mon), lm: d.lm && JSON.parse(d.lm), tr: d.tr && JSON.parse(d.tr)});
 const layDon = async (db, cot, gt) => { const d = await db.prepare(`SELECT * FROM don WHERE ${cot} = ?`).bind(gt).first(); if (!d) throw new Loi(404, 'Không tìm thấy đơn này.'); return mo(d); };
 const ghiSo = (db, nguoi, viec, ct = '', canh = 0) => { const t = Date.now(); return db.prepare(`INSERT INTO nhatky (ngay, luc, nguoi, viec, ct, canh) VALUES (?,?,?,?,?,?)`).bind(ngayVN(t), t, nguoi, viec, ct, canh); };
@@ -141,9 +141,11 @@ async function quan(r, db, duong, b, toi, url, gioiHan) {
   await db.batch([db.prepare(`UPDATE cai SET gt = ? WHERE k = 'mo'`).bind(b.mo ? '1' : '0'), tangBien(db), ghiSo(db, toi.ten, b.mo ? 'Mở nhận đơn' : 'Ngưng nhận đơn')]);
   return tra({mo: !!b.mo});
  }
+ if (duong === '/api/quan/ma' && r.method === 'GET') return tra({ma: (await db.prepare(`SELECT gt FROM cai WHERE k = 'ma'`).first())?.gt || ''});
  if (duong === '/api/quan/tinh' && r.method === 'POST') { // cả bàn, hoặc một đơn mang đi
   const ds = Array.isArray(b.don) ? b.don.filter(Number.isInteger).sort((x, y) => x - y) : [];
   if (!ds.length || ds.length > 90 || !Number.isInteger(b.s)) throw new Loi(400, 'Chưa có đơn nào để tính tiền.');
+  const cach = {mat: 'Tiền mặt', ck: 'Chuyển khoản'}[b.cach];
   const o = ds.map(() => '?').join(), {results} = await db.prepare(`SELECT id, so, ban FROM don WHERE id IN (${o}) ORDER BY id`).bind(...ds).all();
   const ban = results[0]?.ban || 0;
   if (results.length !== ds.length || results.some(d => (d.ban || 0) !== ban) || (!ban && ds.length > 1)) throw new Loi(400, 'Các đơn này không cùng một bàn.');
@@ -151,7 +153,7 @@ async function quan(r, db, duong, b, toi, url, gioiHan) {
   const t = Date.now(), dau = crypto.randomUUID(), con = ban ? 'ban = ? AND tao > ?' : 'id = ? AND tao > ?';
   const [kq] = await db.batch([
    db.prepare(`UPDATE don SET tt = 1, v = v + 1, dau = ? WHERE id IN (${o}) AND (SELECT group_concat(id) || '|' || SUM(s) FROM (SELECT id, s FROM don WHERE ${con} AND h = 0 AND tt = 0 ORDER BY id)) = ?`).bind(dau, ...ds, ban || ds[0], t - GIU, `${ds.join()}|${b.s}`),
-   db.prepare(`INSERT INTO nhatky (ngay, luc, nguoi, viec, ct) SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM don WHERE id = ? AND dau = ?)`).bind(ngayVN(t), t, toi.ten, 'Tính tiền', `${ban ? tenCho(ban) : 'Mang đi'}, Đơn ${results.map(d => d.so).join(', ')}. ${tien(b.s)}`, ds[0], dau),
+   db.prepare(`INSERT INTO nhatky (ngay, luc, nguoi, viec, ct) SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM don WHERE id = ? AND dau = ?)`).bind(ngayVN(t), t, toi.ten, 'Tính tiền', `${ban ? tenCho(ban) : 'Mang đi'}, Đơn ${results.map(d => d.so).join(', ')}. ${tien(b.s)}${cach ? '. ' + cach : ''}`, ds[0], dau),
    tangBien(db),
   ]);
   if (!kq.meta.changes) throw new Loi(409, 'Bàn này vừa có thay đổi. Xem lại tổng tiền rồi bấm lần nữa.');
@@ -190,6 +192,11 @@ async function chuQuan(r, db, duong, b, toi, url) {
   const [don, nk] = await db.batch([db.prepare(`SELECT * FROM don WHERE ngay = ? ORDER BY id`).bind(ngay), db.prepare(`SELECT luc, nguoi, so, viec, ct, canh FROM nhatky WHERE ngay = ? ORDER BY id DESC LIMIT 1000`).bind(ngay)]);
   return tra({ngay, don: don.results.map(d => choQuan(mo(d))), nhatky: nk.results});
  }
+ if (duong === '/api/chu/ma' && r.method === 'POST') { // hình mã QR ngân hàng, hiện lúc khách chuyển khoản
+  const ma = String(b.ma ?? ''); if (ma && !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(ma)) throw new Loi(400, 'Hình này không dùng được.');
+  await db.batch([ma ? db.prepare(`INSERT INTO cai VALUES ('ma', ?) ON CONFLICT(k) DO UPDATE SET gt = excluded.gt`).bind(ma) : db.prepare(`DELETE FROM cai WHERE k = 'ma'`), ghiSo(db, toi.ten, ma ? 'Đổi mã chuyển khoản' : 'Gỡ mã chuyển khoản', '', 1)]);
+  return tra({ok: 1});
+ }
  if (duong === '/api/chu/nguoi' && r.method === 'GET') return tra((await db.prepare(`SELECT id, ten, vai, khoa FROM nguoi ORDER BY id`).all()).results);
  if (duong === '/api/chu/nguoi' && r.method === 'POST') {
   const ten = tenDN(b.ten); if (!khoaHopLe(b.khoa)) throw new Loi(400, 'Mật khẩu không hợp lệ.');
@@ -223,7 +230,7 @@ async function api(r, env, url) {
  if (r.method === 'POST') {
   const goc = r.headers.get('origin'); if (goc && goc !== url.origin) throw new Loi(403, 'Không cho phép.');
   if (!/^application\/json/.test(r.headers.get('content-type') || '')) throw new Loi(415, 'Sai kiểu dữ liệu.');
-  const s = await r.text(); if (s.length > 30000) throw new Loi(413, 'Đơn quá dài.');
+  const s = await r.text(); if (s.length > (duong === '/api/chu/ma' ? 600000 : 30000)) throw new Loi(413, 'Đơn quá dài.');
   try { b = JSON.parse(s); } catch { throw new Loi(400, 'Dữ liệu hỏng.'); }
   if (!b || typeof b !== 'object' || Array.isArray(b)) throw new Loi(400, 'Dữ liệu hỏng.');
  } else if (r.method !== 'GET') throw new Loi(405, 'Không làm được.');
