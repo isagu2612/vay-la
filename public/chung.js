@@ -22,6 +22,6 @@ const nhan = (d, x) => {
  return (moi > 0 ? `<mark class="moi">Mới thêm ${moi}</mark>` : '') + (lam ? `<mark>✓ Đã làm ${lam}</mark>` : '');
 };
 export const monBill = d => [...MENU.map(g => [g.ten, d.mon.filter(x => g.mon.some(m => [].concat(m)[0] === x.k))]), ['Món khác', d.mon.filter(x => !coMon(x.k))]]
- .filter(([, m]) => m.length).map(([ten, m]) => `<h3>${esc(ten)}</h3><ul>${m.map(x => `<li${!d.l && d.lm && x.n <= (d.lm[x.k] || 0) ? ' class="cu"' : ''}><b>${+x.n}x</b><div>${esc(x.k)}${nhan(d, x)}${dongGhi(x).map(y => `<mark>${esc(y)}</mark>`).join('')}</div></li>`).join('')}</ul>`).join('')
+ .filter(([, m]) => m.length).map(([ten, m]) => `<h3 class="loai">${esc(ten)}</h3><ul>${m.map(x => `<li${!d.l && d.lm && x.n <= (d.lm[x.k] || 0) ? ' class="cu"' : ''}><b>${+x.n}x</b><div>${esc(x.k)}${nhan(d, x)}${dongGhi(x).map(y => `<mark>${esc(y)}</mark>`).join('')}</div></li>`).join('')}</ul>`).join('')
  + (d.g ? `<h3>Ghi chú cả đơn</h3><mark>${esc(d.g)}</mark>` : '')
  + `<div class="tong"><span>${d.mon.reduce((a, x) => a + x.n, 0)} món</span><output>${tien(d.s)}</output></div>`;

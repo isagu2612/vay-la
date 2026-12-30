@@ -4,7 +4,7 @@
 <title>Quản lý đơn - Vậy Là...</title><meta name="robots" content="noindex"><link rel="manifest" href="quan.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Vậy Là"><meta name="theme-color" content="#511c04">
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="quan.css"></head><body>
-<header><div class="w"><img src="logo-kem.png" alt="Vậy Là..." width="498" height="366"><nav aria-label="Trang" id="tab" hidden><button data-tab="don">Đơn</button><button data-tab="so" class="chuquan">Doanh thu</button><button data-tab="cai" class="chuquan">Cài đặt</button></nav></div></header>
+<header><div class="w"><img src="logo-kem.png" alt="Vậy Là..." width="498" height="366"><div id="nutdau" hidden><button id="chuong"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><span></span></button><button id="nutbao"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v18H8zM11 18h2M3 8v5M21 8v5"/></svg><span></span></button></div></div></header>
 <p class="bangbao" id="matmang" hidden>Mất kết nối. Đơn mới chưa hiện được, trang đang tự thử lại.</p>
 <p class="bangbao" id="sapday" role="status" hidden></p>
 <main class="w">
@@ -14,19 +14,20 @@
 <label class="o">Mật khẩu<input id="mk" type="password" autocomplete="current-password" required></label>
 <button class="nut">Đăng nhập</button><p class="bao" role="alert"></p></form>
 
-<section id="t-don" hidden><div class="thanhcu"><a class="nut" href="/?ho=1">Nhập đơn</a><button class="nut nhat" id="chuong"></button><button class="nut nhat" id="nutbao"></button><button class="nut nhat chuquan" id="mo"></button></div>
-<h3 class="tenban">Tính tiền theo bàn</h3><div id="cacban"></div>
+<section id="t-don" hidden><div class="thanhcu"><a class="nut" href="/?ho=1">Nhập đơn</a><button class="nut nhat chuquan" id="mo"></button></div>
+<h3 class="tenban">Tính tiền</h3><div id="cacban"></div>
 <div id="bang"></div><p class="cuoi"><span id="toi"></span> <button class="lienket" id="ra">Đăng xuất</button></p></section>
 
-<section id="t-so" hidden><div class="thanhcu"><h2>Chốt caaa</h2><label class="o">Ngày<input type="date" id="ngay"></label></div><div id="so"></div></section>
+<section id="t-so" hidden><div class="dinhso"><div class="chonngay"><button id="truoc" aria-label="Ngày trước"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><label><span id="tenngay"></span><input type="date" id="ngay" aria-label="Chọn ngày"></label><button id="sau" aria-label="Ngày sau"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><div id="tongso"></div></div><div id="so"></div></section>
 
 <section id="t-cai" hidden><h2>Cài đặt</h2><div class="cotcai">
-<div><h3>Nhân viên</h3><ul id="nguoi"></ul>
-<form id="themnv"><label class="o">Tên đăng nhập mới<input id="nvten" maxlength="30" autocomplete="off" autocapitalize="none" required></label><label class="o">Mật khẩu, ít nhất 8 ký tự<input id="nvmk" type="password" autocomplete="new-password" minlength="8" required></label><button class="nut">Thêm nhân viên</button><p class="bao" role="status"></p></form></div>
-<div id="mack"><h3>Mã chuyển khoản</h3><p>Hình mã QR ngân hàng của quán. Hiện lên cho khách quét khi bấm Tính tiền rồi chọn Chuyển khoản.</p><img id="hinhck" alt="Mã chuyển khoản đang dùng" hidden><input type="file" id="tepck" accept="image/*" hidden><button class="nut" id="chonck">Chọn hình mã QR</button> <button class="lienket" id="gock" hidden>Gỡ mã</button></div>
+<details class="khung" open><summary><h3>Nhân viên</h3></summary><ul id="nguoi" class="gon"></ul>
+<details class="them"><summary class="nut nhat">Thêm nhân viên</summary><form id="themnv"><label class="o">Tên đăng nhập mới<input id="nvten" maxlength="30" autocomplete="off" autocapitalize="none" required></label><label class="o">Mật khẩu, ít nhất 8 ký tự<input id="nvmk" type="password" autocomplete="new-password" minlength="8" required></label><button class="nut">Thêm nhân viên</button><p class="bao" role="status"></p></form></details></details>
+<details class="khung" id="mack"><summary><h3>Mã chuyển khoản</h3></summary><p>Hiện lên cho khách quét khi trả bằng chuyển khoản.</p><img id="hinhck" alt="Mã chuyển khoản đang dùng" hidden><input type="file" id="tepck" accept="image/*" hidden><button class="nut" id="chonck">Chọn hình mã QR</button> <button class="lienket" id="gock" hidden>Gỡ mã</button></details>
 </div>
-<div id="maqr"><h3>Mã QR cho khách đặt món</h3><p>Mỗi bàn một mã. Mã cuối cùng không ghi số bàn, để dán ở xe nước cho khách mua mang đi. In ra khổ A4, mỗi tờ 4 mã. Các mã này mở trang <b id="diachi"></b>.</p><button class="nut" id="in">In tất cả mã QR</button><div id="poster"></div></div></section>
+<details class="khung" id="maqr"><summary><h3>Mã QR đặt món</h3></summary><p>10 mã cho 10 bàn và 1 mã dán ở xe nước. In khổ A4, mỗi tờ 4 mã. Mã mở trang <b id="diachi"></b>.</p><button class="nut" id="in">In tất cả mã QR</button><div id="poster"></div></details></section>
 </main>
+<nav aria-label="Trang" id="tab" hidden><div><button data-tab="don"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Đơn</button><button data-tab="so"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Doanh thu</button><button data-tab="cai"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4.5v5M8 14.5v5"/></svg>Cài đặt</button></div></nav>
 <dialog id="moban" aria-labelledby="tenmoban"><div class="giay" id="trongban"></div><div class="hai" id="nutban"></div></dialog>
 <dialog id="hoi" aria-labelledby="hoiten"><form method="dialog" class="giay"><h2 id="hoiten"></h2><p id="hoichu"></p><img id="hoihinh" alt="Mã QR chuyển khoản" hidden><label class="o" id="hoio"><span id="hoinhan"></span><input id="hoinhap" maxlength="200" autocomplete="off"></label><p class="bao" id="hoibao" role="alert"></p></form><div class="hai" id="hoinut"></div></dialog>
 <p id="loinhan" role="alert" hidden></p>
