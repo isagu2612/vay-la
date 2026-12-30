@@ -4,7 +4,7 @@ const HET = '2027-02-20'; // Rằm tháng Giêng Đinh Mùi
 const q = new URLSearchParams(location.search), homNay = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Ho_Chi_Minh'}).format();
 const tet = homNay <= HET && !q.has('ho') && !q.has('sua');
 // Chữ nằm ở chỗ trống góc trái đầu trang, cuộn xuống thì nhường chỗ cho logo
-if (tet) { const w = document.querySelector('header .w'), p = document.createElement('p'), st = document.createElement('style'); p.className = 'tet'; p.lang = 'en'; p.append('Happy', document.createElement('br'), 'New Year'); w.prepend(p);
+if (tet) { const w = document.querySelector('header .w'), p = document.createElement('p'), st = document.createElement('style'); p.className = 'tet'; p.lang = 'en'; p.append('Happy ', document.createElement('br'), 'New Year'); w.prepend(p);
  st.textContent = "header .tet{position:absolute;font:italic 400 19px/1.1 'Alfa Slab One',Georgia,serif;color:var(--trung);transition:opacity .2s}header:not(.an) .tet{opacity:0;visibility:hidden}"; document.head.append(st); }
 if (tet && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
  const ngau = (a, b) => a + Math.random() * (b - a), dau = document.getElementById('dau');
