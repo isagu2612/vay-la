@@ -51,7 +51,7 @@ body:has(#tab:not([hidden])) main.w{padding-bottom:104px}
 
 /* ---- Đơn, bản gọn ---- */
 .tenban{margin-bottom:8px}#cacban{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#cacban button:last-child{grid-column:span 2}
-#cacban button{display:grid;align-content:center;min-height:50px;padding:4px 2px;border:0;border-radius:14px;background:#f7e8cd;color:#7a513b;font:600 13px/1.3 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}#cacban b{font-size:15px;font-weight:600}#cacban span:empty{display:none}#cacban .co{background:var(--trung);color:var(--nau)}#cacban .co b,#cacban .co span{font-weight:700}
+#cacban button{display:grid;align-content:center;min-height:50px;padding:4px 2px;border:0;border-radius:14px;background:#f7e8cd;color:#7a513b;font:600 13px/1.3 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}#cacban b{font-size:15px;font-weight:600}#cacban span:empty{display:none}#cacban .co{background:var(--trung);color:var(--nau)}#cacban .co b,#cacban .co span{font-weight:700}#cacban .co span{letter-spacing:-.04em}
 @media(min-width:761px){#cacban{grid-template-columns:repeat(12,minmax(0,1fr))}}
 .phieu{border-color:var(--vien)}.phieu .loai{display:none}.phieu ul{margin-top:4px}.phieu li+li,.phieu ul+.loai+ul li:first-child{border-top:1px solid var(--vien)}
 .phieu .tong{margin-top:8px;padding-top:10px;border-top:1px solid var(--vien);font-size:15px}.phieu .tong output{font-size:20px}.phieu .phu{justify-content:space-between;margin:4px 0 -8px}
