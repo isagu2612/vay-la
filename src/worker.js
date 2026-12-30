@@ -5,12 +5,13 @@ import {CHO, coMon, sachMon, tenCho, tenDon, tien} from '../public/menu.js';
 const BANG = [
  // ban: số bàn, 0 là mang đi. l: đã làm, h: đã huỷ, lm: số món đã làm trước khi sửa, tr: số món trước khi thêm
  // tt: đã tính tiền, bàn trống lại. Chỉ để dọn bàn, doanh thu vẫn tính từ lúc đặt
+ // cach: khách trả bằng gì, 'mat' tiền mặt hoặc 'ck' chuyển khoản
  // an: chủ quán đã xoá khỏi doanh thu. Chỉ ẩn đi, vẫn lấy lại được
  // v tăng mỗi lần đổi, để hai người bấm cùng lúc không đè lên nhau; dau là dấu của lần đổi gần nhất
  `CREATE TABLE IF NOT EXISTS don (id INTEGER PRIMARY KEY AUTOINCREMENT, ngay TEXT NOT NULL, so INTEGER NOT NULL, ma TEXT NOT NULL UNIQUE, tao INTEGER NOT NULL, ban INTEGER,
   mon TEXT NOT NULL, g TEXT NOT NULL DEFAULT '', s INTEGER NOT NULL,
   l INTEGER NOT NULL DEFAULT 0, h INTEGER NOT NULL DEFAULT 0, lm TEXT, tr TEXT, nguon TEXT NOT NULL, ip TEXT,
-  v INTEGER NOT NULL DEFAULT 1, dau TEXT, tt INTEGER NOT NULL DEFAULT 0, an INTEGER NOT NULL DEFAULT 0, UNIQUE(ngay, so))`,
+  v INTEGER NOT NULL DEFAULT 1, dau TEXT, tt INTEGER NOT NULL DEFAULT 0, an INTEGER NOT NULL DEFAULT 0, cach TEXT, UNIQUE(ngay, so))`,
  `CREATE INDEX IF NOT EXISTS don_ip ON don(ip, tao)`,
  `CREATE INDEX IF NOT EXISTS don_tao ON don(tao)`,
  `CREATE TABLE IF NOT EXISTS nhatky (id INTEGER PRIMARY KEY AUTOINCREMENT, ngay TEXT NOT NULL, luc INTEGER NOT NULL, nguoi TEXT NOT NULL, don INTEGER, so INTEGER, viec TEXT NOT NULL, ct TEXT NOT NULL DEFAULT '', canh INTEGER NOT NULL DEFAULT 0)`,
@@ -22,6 +23,17 @@ const BANG = [
  `CREATE TABLE IF NOT EXISTS cai (k TEXT PRIMARY KEY, gt TEXT NOT NULL)`,
  `INSERT OR IGNORE INTO cai VALUES ('bien','0'), ('mo','1')`,
 ];
+// Kho cũ chỉ ghi cách trả trong nhật ký: thêm cột, đơn nào khớp chắc chắn cả ngày, bàn, giờ và tổng tiền thì điền lại
+async function themCach(db) {
+ const nk = (await db.prepare(`SELECT ngay, luc, ct FROM nhatky WHERE viec = 'Tính tiền'`).all()).results, theo = new Map(), kq = {mat: [], ck: []};
+ for (const d of (await db.prepare(`SELECT id, ngay, so, ban, tao, s FROM don WHERE tt = 1`).all()).results) theo.set(d.ngay + '|' + d.so, d);
+ for (const x of nk) {
+  const m = /^(Mang đi|Bàn (\d+)), Đơn ([\d, ]+)\. ([\d.]+)đ\. (Tiền mặt|Chuyển khoản)$/.exec(x.ct); if (!m) continue;
+  const ds = m[3].split(', ').map(so => theo.get(x.ngay + '|' + so)); if (ds.some(d => !d || (d.ban || 0) !== +(m[2] || 0) || d.tao > x.luc) || ds.reduce((a, d) => a + d.s, 0) * 1000 !== +m[4].replaceAll('.', '')) continue;
+  kq[m[5] === 'Tiền mặt' ? 'mat' : 'ck'].push(...ds.map(d => d.id));
+ }
+ await db.batch([db.prepare(`ALTER TABLE don ADD COLUMN cach TEXT`), ...Object.entries(kq).map(([c, ids]) => db.prepare(`UPDATE don SET cach = ? WHERE id IN (SELECT value FROM json_each(?))`).bind(c, JSON.stringify(ids)))]);
+}
 let san;
 const taoBang = db => san ??= (async () => {
  await db.batch(BANG.map(s => db.prepare(s)));
@@ -30,6 +42,7 @@ const taoBang = db => san ??= (async () => {
  if (!await coTt()) try { await db.batch([db.prepare(`ALTER TABLE don ADD COLUMN tt INTEGER NOT NULL DEFAULT 0`), db.prepare(`UPDATE don SET tt = 1 WHERE ngay < ?`).bind(ngayVN(Date.now()))]); }
  catch (e) { if (!await coTt()) throw e; } // máy chủ khác vừa thêm xong
  if (!await co('an')) try { await db.prepare(`ALTER TABLE don ADD COLUMN an INTEGER NOT NULL DEFAULT 0`).run(); } catch (e) { if (!await co('an')) throw e; }
+ if (!await co('cach')) try { await themCach(db); } catch (e) { if (!await co('cach')) throw e; }
 })().catch(e => { san = null; throw e; });
 
 /* ---------- Đồ nghề ---------- */
@@ -180,7 +193,7 @@ async function quan(r, db, duong, b, toi, url, gioiHan) {
   // Chỉ tính khi các đơn và tổng tiền còn đúng như người bấm đang thấy. Đơn gọi thêm sau đó thì ở lại bàn, tính lần sau
   const t = Date.now(), dau = crypto.randomUUID(), con = `${ban ? 'ban' : 'id'} = ? AND tao > ? AND id <= ?`;
   const [kq] = await db.batch([
-   db.prepare(`UPDATE don SET tt = 1, v = v + 1, dau = ? WHERE id IN (${o}) AND (SELECT group_concat(id) || '|' || SUM(s) FROM (SELECT id, s FROM don WHERE ${con} AND h = 0 AND tt = 0 AND an = 0 ORDER BY id)) = ?`).bind(dau, ...ds, ban || ds[0], t - GIU, ds.at(-1), `${ds.join()}|${b.s}`),
+   db.prepare(`UPDATE don SET tt = 1, cach = ?, v = v + 1, dau = ? WHERE id IN (${o}) AND (SELECT group_concat(id) || '|' || SUM(s) FROM (SELECT id, s FROM don WHERE ${con} AND h = 0 AND tt = 0 AND an = 0 ORDER BY id)) = ?`).bind(cach ? b.cach : null, dau, ...ds, ban || ds[0], t - GIU, ds.at(-1), `${ds.join()}|${b.s}`),
    db.prepare(`INSERT INTO nhatky (ngay, luc, nguoi, viec, ct) SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM don WHERE id = ? AND dau = ?)`).bind(ngayVN(t), t, toi.ten, 'Tính tiền', `${ban ? tenCho(ban) : 'Mang đi'}, Đơn ${results.map(d => d.so).join(', ')}. ${tien(b.s)}${cach ? '. ' + cach : ''}`, ds[0], dau),
    tangBien(db),
   ]);

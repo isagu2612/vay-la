@@ -141,11 +141,14 @@ const laySo = async () => { const d = $('ngay').value; if (!d) return; let x; tr
  if (d !== $('ngay').value) return;
  const ban = x.don.filter(y => !y.h), m = new Map(); for (const y of ban) for (const z of y.mon) { const c = m.get(z.k) || [0, 0]; m.set(z.k, [c[0] + z.n, c[1] + z.t]); }
  const mon = [...m].sort((a, b) => b[1][0] - a[1][0]), tong = ban.reduce((a, y) => a + y.s, 0), huy = x.don.filter(y => y.h), canh = x.nhatky.filter(y => y.canh);
- soNay = {x, mon, tong, huy, ban}; const dongNK = y => `<li${y.canh ? ' class="canh"' : ''}><div><b>${esc(y.viec)}${y.so ? `, Đơn ${y.so}` : ''}</b><small>${gio(y.luc)} · ${esc(y.nguoi)}${y.ct ? ' · ' + esc(y.ct) : ''}</small></div></li>`;
+ const nhom = [['Tiền mặt', y => y.tt && y.cach === 'mat', 1], ['Chuyển khoản', y => y.tt && y.cach === 'ck', 1], ['Chưa tính tiền', y => !y.tt], ['Không rõ cách trả', y => y.tt && !y.cach]].map(([k, f, luon]) => { const c = ban.filter(f); return [k, cong(c), c.length, luon]; }).filter(c => c[3] || c[2]);
+ const traBang = y => y.h ? '' : ' · ' + (!y.tt ? 'Chưa tính tiền' : {mat: 'Tiền mặt', ck: 'Chuyển khoản'}[y.cach] || 'Không rõ cách trả');
+ soNay = {x, mon, tong, huy, ban, nhom}; const dongNK = y => `<li${y.canh ? ' class="canh"' : ''}><div><b>${esc(y.viec)}${y.so ? `, Đơn ${y.so}` : ''}</b><small>${gio(y.luc)} · ${esc(y.nguoi)}${y.ct ? ' · ' + esc(y.ct) : ''}</small></div></li>`;
  $('so').innerHTML = `<div class="soto"><div>Doanh thu<b>${tien(tong)}</b></div><div>Số đơn<b>${ban.length}</b></div><div>Đơn huỷ<b>${huy.length}</b></div><div>Tiền đơn huỷ<b>${tien(huy.reduce((a, y) => a + y.s, 0))}</b></div></div>
+<div class="cachtra">${nhom.map(([k, s, n]) => `<div>${k}<b>${tien(s)}</b><small>${n} đơn</small></div>`).join('')}</div>
 <div class="socot"><div><h3>Cần để ý (${canh.length})</h3><ul class="gon">${canh.map(dongNK).join('') || '<li>Không có đơn bị huỷ hay bớt món.</li>'}</ul></div>
 <div><h3>Đã bán</h3><ul class="gon">${mon.map(([k, [n, t]]) => `<li><span>${n} x ${esc(k)}</span><b>${tien(t)}</b></li>`).join('') || '<li>Chưa bán món nào.</li>'}</ul><button class="nut" id="chep">Sao chép tổng kết</button></div>
-<div><h3>Từng đơn</h3><ul class="gon">${[...x.don].reverse().map(d => `<li${d.h ? ' class="huy"' : ''}><div><b>${tenDon(d)} · ${gio(d.tao)} · ${tien(d.s)}</b><small>${esc(gonMon(d))}</small></div>${d.h ? 'Đã huỷ' : d.l ? '' : 'Chưa làm'}</li>`).join('') || '<li>Chưa có đơn nào.</li>'}</ul></div>
+<div><h3>Từng đơn</h3><ul class="gon">${[...x.don].reverse().map(d => `<li${d.h ? ' class="huy"' : ''}><div><b>${tenDon(d)} · ${gio(d.tao)} · ${tien(d.s)}</b><small>${esc(gonMon(d))}${traBang(d)}</small></div>${d.h ? 'Đã huỷ' : d.l ? '' : 'Chưa làm'}</li>`).join('') || '<li>Chưa có đơn nào.</li>'}</ul></div>
 <div><h3>Toàn bộ lịch sử</h3><ul class="gon">${x.nhatky.map(dongNK).join('') || '<li>Chưa có gì.</li>'}</ul></div></div>
 <p class="xoaso"><button class="nut tat" id="xoaso">Xoá doanh thu</button>${x.an ? `<button class="lienket" id="laiso">Lấy lại ${x.an} đơn đã xoá của ngày này</button>` : ''}</p>`; };
 $('ngay').addEventListener('change', laySo);
@@ -156,8 +159,8 @@ $('so').addEventListener('click', async e => { const {x, tong, ban} = soNay || {
  const k = await hoi({ten: 'Xoá doanh thu?', chu: `Ngày ${n} đang có ${ban.length} đơn, ${tien(tong)}. Đơn chưa làm hoặc chưa tính tiền cũng mất khỏi trang Đơn. Lịch sử vẫn ghi lại lần xoá này.`, nut: [['Chỉ ngày này', 'ngay', 'tat'], ['Tất cả các ngày', 'het', 'tat']]}); if (!k) return;
  if (k.chon === 'het' && !await hoi({ten: 'Xoá hết các ngày?', chu: 'Doanh thu của mọi ngày sẽ về 0. Muốn lấy lại thì phải chọn từng ngày.', nut: [['Xoá hết', 'ok', 'tat']]})) return;
  xoaSo(k.chon === 'het' ? {het: true} : {ngay: x.ngay}); });
-$('so').addEventListener('click', async e => { if (e.target.id !== 'chep') return; const {x, mon, tong, huy, ban} = soNay;
- try { await navigator.clipboard.writeText(['CHỐT SỔ VẬY LÀ...', 'Ngày ' + ngay(x.ngay), ...mon.map(([k, [n, t]]) => `${n} x ${k}: ${tien(t)}`), 'Số đơn: ' + ban.length, 'Đơn huỷ: ' + huy.length, 'DOANH THU: ' + tien(tong)].join('\n')); e.target.textContent = 'Đã sao chép'; } catch { baoLoi('Máy không cho sao chép.'); } });
+$('so').addEventListener('click', async e => { if (e.target.id !== 'chep') return; const {x, mon, tong, huy, ban, nhom} = soNay;
+ try { await navigator.clipboard.writeText(['CHỐT SỔ VẬY LÀ...', 'Ngày ' + ngay(x.ngay), ...mon.map(([k, [n, t]]) => `${n} x ${k}: ${tien(t)}`), 'Số đơn: ' + ban.length, 'Đơn huỷ: ' + huy.length, ...nhom.map(([k, s]) => k + ': ' + tien(s)), 'DOANH THU: ' + tien(tong)].join('\n')); e.target.textContent = 'Đã sao chép'; } catch { baoLoi('Máy không cho sao chép.'); } });
 
 /* ---- Cài đặt ---- */
 const layNguoi = async () => { $('nguoi').innerHTML = (await goi('/api/chu/nguoi')).map(n => `<li data-id="${n.id}" data-ten="${esc(n.ten)}"><span><b>${esc(n.ten)}</b>${n.vai === 'chu' ? ' (chủ quán)' : n.khoa ? ' (đang khoá)' : ''}</span><button class="lienket" data-n="mk">Đổi mật khẩu</button>${n.vai === 'chu' ? '' : `<button class="lienket" data-n="${n.khoa ? 'mo' : 'chan'}">${n.khoa ? 'Mở khoá' : 'Khoá'}</button><button class="lienket" data-n="xoa">Xoá</button>`}</li>`).join(''); };

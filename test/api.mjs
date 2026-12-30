@@ -84,6 +84,7 @@ ok((await goi(`/api/quan/don/${b4.id}/huy`, {v: (await xem(b4.id)).v, ly: 'thử
 // Tiền mặt hay chuyển khoản, và hình mã ngân hàng
 const cachCuoi = async cach => { const d = await moiDon(7); ok((await goi('/api/quan/tinh', {don: [d.id], s: 29, cach}, nv)).ma, 200); return (await goi('/api/chu/ngay', null, chu)).x.nhatky.find(x => x.viec === 'Tính tiền').ct; };
 ok((await cachCuoi('mat')).endsWith('. Tiền mặt'), true); ok((await cachCuoi('ck')).endsWith('. Chuyển khoản'), true); ok((await cachCuoi('bậy')).endsWith('29.000đ'), true);
+const cs = (await goi('/api/chu/ngay', null, chu)).x.don.filter(d => d.ban === 7); ok(cs.map(d => d.cach), ['mat', 'ck', null], 'cách trả lưu vào đơn');
 const hinh = 'data:image/jpeg;base64,' + 'A'.repeat(400000);
 ok((await goi('/api/quan/ma')).ma, 401); ok((await goi('/api/quan/ma', null, nv)).x, {ma: ''}); ok((await goi('/api/chu/ma', {ma: hinh}, nv)).ma, 403, 'nhân viên không đổi mã được');
 ok((await goi('/api/chu/ma', {ma: 'javascript:1'}, chu)).ma, 400); ok((await goi('/api/chu/ma', {ma: hinh}, chu)).ma, 200); ok((await goi('/api/quan/ma', null, nv)).x.ma === hinh, true);
