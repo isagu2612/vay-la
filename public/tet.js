@@ -5,7 +5,14 @@ const q = new URLSearchParams(location.search), homNay = new Intl.DateTimeFormat
 const tet = homNay <= HET && !q.has('ho') && !q.has('sua');
 // Chữ nằm ở chỗ trống góc trái đầu trang, cuộn xuống thì nhường chỗ cho logo
 if (tet) { const w = document.querySelector('header .w'), p = document.createElement('p'), st = document.createElement('style'); p.className = 'tet'; p.lang = 'en'; p.append('Happy ', document.createElement('br'), 'New Year'); w.prepend(p);
- st.textContent = "header .tet{position:absolute;font:italic 400 19px/1.1 'Alfa Slab One',Georgia,serif;color:var(--trung);transition:opacity .2s}header:not(.an) .tet{opacity:0;visibility:hidden}"; document.head.append(st); }
+ // Ánh sáng quét qua chữ vàng, ba ngôi sao lấp lánh thay phiên nhau
+ for (const [x, y, c, tre] of [[56, -9, 15, 0], [98, 10, 12, .9], [-9, 27, 11, 1.7]]) { const i = document.createElement('i'); i.textContent = '✦'; i.setAttribute('aria-hidden', 'true'); i.style.cssText = `left:${x}px;top:${y}px;font-size:${c}px;animation-delay:${tre}s`; p.append(i); }
+ st.textContent = `header .tet{position:absolute;padding-right:6px;font:italic 400 19px/1.1 'Alfa Slab One',Georgia,serif;color:transparent;background:linear-gradient(100deg,#ffc53d 42%,#fff 50%,#ffc53d 58%) 100% 0/300% 100%;background-clip:text;-webkit-background-clip:text;transition:opacity .2s;animation:tet-quet 3.2s ease-in-out infinite}
+header .tet i{position:absolute;font:normal 400 12px/1 system-ui,sans-serif;color:#fff0c9;opacity:0;animation:tet-sao 2.6s ease-in-out infinite}
+header:not(.an) .tet{opacity:0;visibility:hidden}
+@keyframes tet-quet{0%,25%{background-position:100% 0}85%,to{background-position:0 0}}
+@keyframes tet-sao{0%,60%,to{opacity:0;transform:scale(.2) rotate(-40deg)}30%{opacity:1;transform:scale(1.15) rotate(20deg)}}
+@media(prefers-reduced-motion:reduce){header .tet,header .tet i{animation:none}}`; document.head.append(st); }
 if (tet && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
  const ngau = (a, b) => a + Math.random() * (b - a), dau = document.getElementById('dau');
  const tam = (cha, css) => { const c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); c.style.cssText = 'position:' + css + ';width:100%;height:100%;pointer-events:none'; cha.prepend(c); return {c, g: c.getContext('2d'), w: 0, h: 0}; };
