@@ -1,5 +1,5 @@
 // Trang quán: nhân viên xem và xử lý đơn, chủ quán xem doanh thu và cài đặt.
-import {CHO, tenCho, tenDon, tien} from './menu.js';
+import {CHO, MENU, tenCho, tenDon, tien} from './menu.js';
 import {$, esc, gio, ngay, goi, monBill, LoiMang} from './chung.js';
 import {veQR} from './qr.js';
 
@@ -22,7 +22,7 @@ const hoi = ({ten, chu = '', hinh = '', nhap, kieu = 'text', it = 3, nut}) => ne
 const tenGon = s => s.normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 30).toLowerCase();
 const khoa = async (ten, mk) => { const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(mk.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
  return [...new Uint8Array(await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt: e.encode('vay-la|' + tenGon(ten)), iterations: 400000}, k, 256))].map(x => x.toString(16).padStart(2, '0')).join(''); };
-const manVao = moi => { toi = null; $('sapday').hidden = true; ban = ''; $('tab').hidden = $('nutdau').hidden = true; for (const t of ['don', 'so', 'cai']) $('t-' + t).hidden = true; $('bang').innerHTML = $('so').innerHTML = $('tongso').innerHTML = $('cacban').innerHTML = ''; $('moban').close();
+const manVao = moi => { toi = null; $('sapday').hidden = true; ban = ''; $('tab').hidden = $('nutdau').hidden = true; for (const t of ['don', 'so', 'cai']) $('t-' + t).hidden = true; $('bang').innerHTML = $('so').innerHTML = $('tongso').innerHTML = $('cacban').innerHTML = ''; $('moban').close(); $('chonhuy').close();
  $('vao').hidden = false; $('vao').dataset.moi = moi ? 1 : ''; $('oma').hidden = !moi; $('tenvao').textContent = moi ? 'Cài đặt lần đầu' : 'Đăng nhập'; $('huongdan').textContent = moi ? 'Tạo tài khoản chủ quán. Mã cài đặt là mã MA_CAI_DAT bạn đặt trong Cloudflare. Mật khẩu cần ít nhất 8 ký tự.' : '';
  $('vao').querySelector('.nut').textContent = moi ? 'Tạo tài khoản chủ quán' : 'Đăng nhập'; };
 const guiForm = (f, viec) => f.addEventListener('submit', async e => { e.preventDefault(); const b = f.querySelector('.nut'), p = f.querySelector('.bao'); b.disabled = true; p.textContent = ''; try { p.textContent = await viec() || ''; } catch (e) { p.textContent = e.message; if (e.ma === 401) manVao(); } b.disabled = false; });
@@ -152,6 +152,7 @@ const laySo = async () => { const d = $('ngay').value; if (!d) return; $('tennga
  $('tongso').innerHTML = `<p class="lon">${tien(tong)}</p><p>${ban.length} đơn${ban.length ? `, trung bình ${tien(Math.round(tong / ban.length))} một đơn` : ''}</p>${tong ? `<div class="vach" aria-hidden="true">${nhom.map(([, s], i) => s ? `<i style="flex:${s};background:${MAU[i]}"></i>` : '').join('')}</div>` : ''}<ul>${nhom.map(([k, s, n], i) => `<li style="--m:${MAU[i]}">${k}<small>${n} đơn</small><b>${tien(s)}</b></li>`).join('')}</ul>`;
  $('so').innerHTML = `<div class="cotso">${ban.length ? `<section class="khung"><h3>Đông nhất lúc ${co.find(h => gioc[h] === cao)} giờ</h3><ul class="gioc">${cot.map(h => `<li${gioc[h] === cao ? ' class="cao"' : ''}>${gioc[h] ? gioc[h] + 'k' : ''}<i style="height:${(gioc[h] || 0) / cao * 74}%"></i>${h}h</li>`).join('')}</ul></section>
 <section class="khung"><h3>Món bán chạy</h3><ul class="chay">${mon.slice(0, 5).map(dongMon).join('')}</ul>${mon.length > 5 ? `<details><summary>Xem thêm ${mon.length - 5} món</summary><ul class="chay">${mon.slice(5).map(dongMon).join('')}</ul></details>` : ''}</section>` : ''}
+<section class="khung"><h3>Món huỷ${x.monhuy.length ? ` (${x.monhuy.reduce((a, y) => a + y.n, 0)})` : ''}</h3><ul class="gon">${x.monhuy.map(y => `<li><div><b>${y.n} x ${esc(y.k)}</b><small>Ghi lúc ${gio(y.luc)}</small></div><button class="lienket" data-xoahuy="${y.id}" aria-label="Xoá ${y.n} ${esc(y.k)} khỏi sổ món huỷ">Xoá</button></li>`).join('') || '<li>Chưa ghi món nào.</li>'}</ul><button class="nut nuthuy" id="huymon">Huỷ món</button></section>
 <section class="khung"><h3>Cần để ý${canh.length ? ` (${canh.length})` : ''}</h3><ul class="gon">${canh.map(dongNK).join('') || '<li>Không có đơn bị huỷ hay bớt món.</li>'}</ul>${huy.length ? `<p>Tiền đơn huỷ: <b>${tien(cong(huy))}</b>, không tính vào doanh thu.</p>` : ''}</section>
 <details class="khung"><summary><h3>Từng đơn (${x.don.length})</h3></summary><ul class="gon">${[...x.don].reverse().map(d => `<li${d.h ? ' class="huy"' : ''}><div><b>${tenDon(d)} · ${gio(d.tao)} · ${tien(d.s)}</b><small>${esc(gonMon(d))}${traBang(d)}</small></div>${d.h ? 'Đã huỷ' : d.l ? '' : 'Chưa làm'}</li>`).join('') || '<li>Chưa có đơn nào.</li>'}</ul></details>
 <details class="khung"><summary><h3>Lịch sử (${x.nhatky.length})</h3></summary><ul class="gon">${x.nhatky.map(dongNK).join('') || '<li>Chưa có gì.</li>'}</ul></details></div>
@@ -167,7 +168,21 @@ $('so').addEventListener('click', async e => { const {x, tong, ban} = soNay || {
  if (k.chon === 'het' && !await hoi({ten: 'Xoá hết các ngày?', chu: 'Doanh thu của mọi ngày sẽ về 0. Muốn lấy lại thì phải chọn từng ngày.', nut: [['Xoá hết', 'ok', 'tat']]})) return;
  xoaSo(k.chon === 'het' ? {het: true} : {ngay: x.ngay}); });
 $('so').addEventListener('click', async e => { if (e.target.id !== 'chep') return; const {x, mon, tong, huy, ban, nhom} = soNay;
- try { await navigator.clipboard.writeText(['CHỐT SỔ VẬY LÀ...', 'Ngày ' + ngay(x.ngay), ...mon.map(([k, [n, t]]) => `${n} x ${k}: ${tien(t)}`), 'Số đơn: ' + ban.length, 'Đơn huỷ: ' + huy.length, ...nhom.map(([k, s]) => k + ': ' + tien(s)), 'DOANH THU: ' + tien(tong)].join('\n')); e.target.textContent = 'Đã sao chép'; } catch { baoLoi('Máy không cho sao chép.'); } });
+ try { await navigator.clipboard.writeText(['CHỐT SỔ VẬY LÀ...', 'Ngày ' + ngay(x.ngay), ...mon.map(([k, [n, t]]) => `${n} x ${k}: ${tien(t)}`), 'Số đơn: ' + ban.length, 'Đơn huỷ: ' + huy.length, ...(x.monhuy.length ? ['Món huỷ: ' + [...x.monhuy.reduce((m, y) => m.set(y.k, (m.get(y.k) || 0) + y.n), new Map())].map(([k, n]) => `${n} x ${k}`).join(', ')] : []), ...nhom.map(([k, s]) => k + ': ' + tien(s)), 'DOANH THU: ' + tien(tong)].join('\n')); e.target.textContent = 'Đã sao chép'; } catch { baoLoi('Máy không cho sao chép.'); } });
+
+// Sổ món huỷ: chủ quán tự chọn món từ menu, chỉ để ghi nhớ, không dính tới tiền
+let huyChon = {}, huyNgay = '', huyMa = '', dangLuuHuy = false;
+const veHuy = () => { const so = Object.values(huyChon).reduce((a, n) => a + n, 0); for (const e of $('menuhuy').querySelectorAll('.dem')) { const n = huyChon[e.dataset.m] || 0; e.classList.toggle('khong', !n); e.querySelector('output').textContent = n; }
+ $('luuhuy').disabled = !so || dangLuuHuy; $('luuhuy').textContent = dangLuuHuy ? 'Đang lưu...' : so ? `Lưu ${so} món huỷ` : 'Chọn món'; };
+$('menuhuy').innerHTML = MENU.map(g => `<h3>${esc(g.ten)}</h3><ul>${g.mon.map(m => esc([].concat(m)[0])).map(t => `<li><span>${t}</span><div class="dem khong" data-m="${t}"><button data-d="-1" aria-label="Bớt ${t}"><span>−</span></button><output>0</output><button data-d="1" aria-label="Thêm ${t}"><span>+</span></button></div></li>`).join('')}</ul>`).join('');
+$('menuhuy').addEventListener('click', e => { const b = e.target.closest('.dem button'); if (!b || dangLuuHuy) return; const k = b.parentNode.dataset.m, n = Math.min(99, (huyChon[k] || 0) + +b.dataset.d); if (n > 0) huyChon[k] = n; else delete huyChon[k]; huyMa = crypto.randomUUID(); $('baohuy').textContent = ''; veHuy(); });
+$('donghuy').addEventListener('click', () => $('chonhuy').close());
+$('luuhuy').addEventListener('click', async () => { if (dangLuuHuy) return; dangLuuHuy = true; $('baohuy').textContent = ''; veHuy();
+ try { await goi('/api/chu/monhuy', {ngay: huyNgay, ma: huyMa, mon: Object.entries(huyChon).map(([k, n]) => ({k, n}))}); $('chonhuy').close(); await laySo(); } catch (e) { if (e.ma === 401) manVao(); else $('baohuy').textContent = e.message; } finally { dangLuuHuy = false; veHuy(); } });
+$('so').addEventListener('click', async e => { const id = +e.target.dataset.xoahuy;
+ if (e.target.id === 'huymon') { huyChon = {}; huyNgay = soNay.x.ngay; $('ngayhuy').textContent = `Ngày ${ngay(huyNgay)}. Chỉ ghi lại, không đổi doanh thu.`; $('baohuy').textContent = ''; veHuy(); $('chonhuy').showModal(); $('chonhuy').querySelector('.giay').scrollTop = 0; return; }
+ if (!id) return; const y = soNay.x.monhuy.find(z => z.id === id); if (!y || !await hoi({ten: 'Xoá khỏi sổ món huỷ?', chu: `${y.n} x ${y.k}, ghi lúc ${gio(y.luc)}.`, nut: [['Xoá', 'ok', 'tat']]})) return;
+ try { await goi('/api/chu/monhuy', {xoa: id}); await laySo(); } catch (e) { e.ma === 401 ? manVao() : baoLoi(e.message); } });
 
 /* ---- Cài đặt ---- */
 const layNguoi = async () => { $('nguoi').innerHTML = (await goi('/api/chu/nguoi')).map(n => `<li data-id="${n.id}" data-ten="${esc(n.ten)}"><span><b>${esc(n.ten)}</b>${n.vai === 'chu' ? ' (chủ quán)' : n.khoa ? ' (đang khoá)' : ''}</span>${nutBa(n.ten)}<div class="them" hidden><button class="lienket" data-n="mk">Đổi mật khẩu</button>${n.vai === 'chu' ? '' : `<button class="lienket" data-n="${n.khoa ? 'mo' : 'chan'}">${n.khoa ? 'Mở khoá' : 'Khoá'}</button><button class="lienket" data-n="xoa">Xoá</button>`}</div></li>`).join(''); };

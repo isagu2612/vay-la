@@ -1,7 +1,7 @@
 # Vậy Là... nhận đơn qua mã QR
 
 - `/` trang khách: xem menu, đặt món, theo dõi đơn. Mỗi lần bấm Order là một đơn riêng.
-- `/quan` trang quán: nhân viên xử lý đơn; chủ quán xem thêm Doanh thu và Cài đặt.
+- `/quan` trang quán: nhân viên xử lý đơn; chủ quán xem thêm Doanh thu (có sổ Món huỷ) và Cài đặt.
 - Sửa menu, giá, địa chỉ quán: `public/menu.js`, phần CHỦ QUÁN SỬA Ở ĐÂY.
 
 ## Đưa lên Cloudflare (làm một lần)

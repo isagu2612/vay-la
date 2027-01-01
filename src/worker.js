@@ -16,6 +16,9 @@ const BANG = [
  `CREATE INDEX IF NOT EXISTS don_tao ON don(tao)`,
  `CREATE TABLE IF NOT EXISTS nhatky (id INTEGER PRIMARY KEY AUTOINCREMENT, ngay TEXT NOT NULL, luc INTEGER NOT NULL, nguoi TEXT NOT NULL, don INTEGER, so INTEGER, viec TEXT NOT NULL, ct TEXT NOT NULL DEFAULT '', canh INTEGER NOT NULL DEFAULT 0)`,
  `CREATE INDEX IF NOT EXISTS nhatky_ngay ON nhatky(ngay)`,
+ // Sổ món huỷ chủ quán tự ghi, không dính tới đơn hay tiền. ma: dấu của lần lưu, mạng chập chờn gửi lại cũng không ghi hai lần
+ `CREATE TABLE IF NOT EXISTS monhuy (id INTEGER PRIMARY KEY AUTOINCREMENT, ngay TEXT NOT NULL, luc INTEGER NOT NULL, ma TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, UNIQUE(ma, k))`,
+ `CREATE INDEX IF NOT EXISTS monhuy_ngay ON monhuy(ngay)`,
  `CREATE TABLE IF NOT EXISTS nguoi (id INTEGER PRIMARY KEY AUTOINCREMENT, ten TEXT NOT NULL UNIQUE, vai TEXT NOT NULL, muoi TEXT NOT NULL, bam TEXT NOT NULL, khoa INTEGER NOT NULL DEFAULT 0)`,
  `CREATE TABLE IF NOT EXISTS phien (bam TEXT PRIMARY KEY, nguoi INTEGER NOT NULL, het INTEGER NOT NULL)`,
  `CREATE TABLE IF NOT EXISTS bao (dich TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, phien TEXT NOT NULL)`, // máy nhận thông báo đẩy, đi theo phiên đăng nhập
@@ -230,8 +233,15 @@ async function quan(r, db, duong, b, toi, url, gioiHan) {
 async function chuQuan(r, db, duong, b, toi, url) {
  if (duong === '/api/chu/ngay') {
   const ngay = url.searchParams.get('d') || ngayVN(Date.now()); if (!/^\d{4}-\d\d-\d\d$/.test(ngay)) throw new Loi(400, 'Ngày không đúng.');
-  const [don, nk, cuoi] = await db.batch([db.prepare(`SELECT * FROM don WHERE ngay = ? ORDER BY id`).bind(ngay), db.prepare(`SELECT luc, nguoi, so, viec, ct, canh FROM nhatky WHERE ngay = ? ORDER BY id DESC LIMIT 1000`).bind(ngay), db.prepare(`SELECT MAX(id) id FROM don`)]);
-  return tra({ngay, don: don.results.filter(d => !d.an).map(d => choQuan(mo(d))), an: don.results.filter(d => d.an).length, cuoi: cuoi.results[0].id || 0, nhatky: nk.results});
+  const [don, nk, cuoi, mh] = await db.batch([db.prepare(`SELECT * FROM don WHERE ngay = ? ORDER BY id`).bind(ngay), db.prepare(`SELECT luc, nguoi, so, viec, ct, canh FROM nhatky WHERE ngay = ? ORDER BY id DESC LIMIT 1000`).bind(ngay), db.prepare(`SELECT MAX(id) id FROM don`), db.prepare(`SELECT id, luc, k, n FROM monhuy WHERE ngay = ? ORDER BY id DESC`).bind(ngay)]);
+  return tra({ngay, don: don.results.filter(d => !d.an).map(d => choQuan(mo(d))), an: don.results.filter(d => d.an).length, cuoi: cuoi.results[0].id || 0, nhatky: nk.results, monhuy: mh.results});
+ }
+ if (duong === '/api/chu/monhuy' && r.method === 'POST') {
+  if (b.xoa !== undefined) { if (!Number.isInteger(b.xoa)) throw new Loi(400, 'Không tìm thấy món này.'); await db.prepare(`DELETE FROM monhuy WHERE id = ?`).bind(b.xoa).run(); return tra({ok: 1}); }
+  if (!/^\d{4}-\d\d-\d\d$/.test(b.ngay) || b.ngay > ngayVN(Date.now())) throw new Loi(400, 'Ngày không đúng.'); if (!/^[\w-]{8,64}$/.test(b.ma)) throw new Loi(400, 'Tải lại trang rồi làm lại nhé.');
+  const mon = sachMon(b.mon); if (!mon) throw new Loi(400, 'Có món không còn trong menu. Tải lại trang rồi chọn lại.');
+  await db.batch(mon.map(x => db.prepare(`INSERT OR IGNORE INTO monhuy (ngay, luc, ma, k, n) VALUES (?, ?, ?, ?, ?)`).bind(b.ngay, Date.now(), b.ma, x.k, x.n)));
+  return tra({ok: 1});
  }
  // Xoá doanh thu của một ngày hoặc tất cả, hoặc lấy lại. den: đơn cuối cùng chủ quán đang thấy, đơn tới sau đó không bị xoá lây
  if (duong === '/api/chu/xoaso' && r.method === 'POST') {

@@ -74,6 +74,7 @@ body:has(#tab:not([hidden])) main.w{padding-bottom:104px}
 #so .gioc{display:flex;align-items:flex-end;gap:6px;height:140px;margin:10px 0 0}#so .gioc li{flex:1;max-width:72px;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:0;height:100%;padding:0;border:0;text-align:center;font-size:13px;color:#7a513b}.gioc i{min-height:3px;border-radius:8px 8px 3px 3px;background:#f3d9a8}#so .gioc .cao{color:var(--nau);font-weight:700}.gioc .cao i{background:var(--trung)}
 #so .chay{margin:6px 0 0}#so .chay li{display:block;padding:7px 0;border:0;font-weight:600}.chay div{display:flex;justify-content:space-between;gap:10px}.chay b{white-space:nowrap}.chay i{display:block;height:8px;margin-top:5px;border-radius:9px;background:var(--trung)}
 #so .khung details summary{min-height:44px;padding-top:10px;font-weight:600;cursor:pointer}#so .khung .gon{margin:4px 0 0}
+#chonhuy .giay li{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:2px 0;font-size:17px;font-weight:600}#baohuy:empty{display:none}#baohuy{margin:0;padding:10px 14px;border-radius:12px;background:#fff;color:#a3180d;font-weight:600}#chonhuy .hai{grid-template-columns:1fr 64px}#donghuy{padding:0}#luuhuy:disabled{opacity:.55}#so .nuthuy{margin-top:12px;display:inline-flex}
 #t-so .xoaso{margin-top:20px}#so #chep{display:inline-flex}
 
 @media(max-width:350px){#tenngay{display:none}}
