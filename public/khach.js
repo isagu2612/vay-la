@@ -23,6 +23,21 @@ let st = trong(), dangGui = false, sua = null, cuaToi = null;
 const nap = d => { st = trong(); if (!d || typeof d !== 'object') return; st.n = String(d.n || '').slice(0, 500); if (d.ma) st.ma = d.ma;
  for (const k in d.q || {}) if (coMon(k) && d.q[k] > 0) { st.q[k] = Math.min(99, d.q[k] | 0); if (d.g?.[k]) st.g[k] = String(d.g[k]).slice(0, 300); if (Array.isArray(d.c?.[k])) st.c[k] = d.c[k].slice(0, st.q[k]); } };
 const mon = () => Object.entries(st.q).map(([k, n]) => { const x = {k, n, c: Array.from({length: n}, (_, i) => chonCua(k, st.c[k]?.[i])), g: (st.g[k] || '').trim()}; x.t = tienMon(x); return x; });
+
+/* ---- Nhập hộ: bàn nào đang có bill chưa tính tiền thì hiện ra, để khỏi nhập trùng ---- */
+let dangCo = null, phienBan = '', loiBan = false, laChu = false, daHoi = '';
+const cuaBan = b => (dangCo || []).filter(d => !d.h && !d.tt && (d.ban || 0) === b && String(d.id) !== suaId), congBan = ds => ds.reduce((a, d) => a + d.s, 0);
+const gomMon = ds => ds.map(x => x.n + ' ' + x.k).sort().join('|');
+const trung = () => suaId ? null : cuaBan(ban).find(d => gomMon(d.mon) === gomMon(mon()) && (ban || Date.now() - d.tao < 10 * 6e4)); // mang đi là nhiều khách khác nhau nên chỉ xét 10 phút gần đây
+const veBan = () => { if (!quan) return;
+ for (const b of $('oban').children) { const i = +b.dataset.b, ds = cuaBan(i), chu = !ds.length ? '' : i ? tien(congBan(ds)) : ds.length + ' đơn'; b.classList.toggle('co', !!ds.length); b.setAttribute('aria-pressed', i === ban); if (b.lastChild.textContent !== chu) b.lastChild.textContent = chu; }
+ const ds = ban === null ? [] : cuaBan(ban), con = Object.keys(st.q).length;
+ const h = loiBan ? '<p><b>Chưa xem được bàn nào đang có đơn.</b> Mạng đang yếu, trang đang tự thử lại.</p>' : ban === null ? cuaBanCo() ? '<p>Ô vàng là bàn đang có đơn <b>chưa tính tiền</b>.</p>' : '' : !ds.length ? '' :
+  `<b>${tenCho(ban)} đang có ${ds.length} đơn chưa tính tiền${ban ? ', ' + tien(congBan(ds)) : ''}</b><ul>${ds.map(d => `<li><div><b>Đơn ${d.so} · ${gio(d.tao)} · ${tien(d.s)}</b><small>${esc(d.mon.map(x => `${x.n} x ${x.k}`).join(', '))}</small></div>${laChu && !suaId && !con ? `<a class="lienket" href="/?sua=${d.id}">Sửa đơn này</a>` : ''}</li>`).join('')}</ul><p>${suaId ? 'Đơn đang sửa sẽ tính chung tiền với các đơn này.' : ban ? 'Món đã có ở trên thì đừng nhập lại. Nhập tiếp sẽ thành đơn mới, lúc tính tiền bàn tự cộng chung.' : 'Mang đi thì mỗi đơn tính tiền riêng.'}</p>`;
+ if ($('banco').dataset.h !== h) { $('banco').dataset.h = h; $('banco').innerHTML = h; } };
+const cuaBanCo = () => CHO.some(b => cuaBan(b).length);
+const layBan = async () => { try { const x = await goi('/api/quan/don?v=' + encodeURIComponent(phienBan)); if (x.don) { dangCo = x.don; phienBan = x.v; } loiBan = false; } catch (e) { loiBan = e.ma !== 401; if (e.ma === 401) $('bao').textContent = 'Hết phiên đăng nhập. Mở trang quán đăng nhập lại nhé.'; } veBan(); };
+
 const goiTen = d => d.ban ? tenCho(d.ban) : tenDon(d); // khách ngồi bàn chỉ thấy số bàn, mang đi thì cần số đơn để quán gọi
 
 const ve = () => { const ds = mon(), so = ds.reduce((a, x) => a + x.n, 0), tong = ds.reduce((a, x) => a + x.t, 0);
@@ -36,13 +51,13 @@ const ve = () => { const ds = mon(), so = ds.reduce((a, x) => a + x.n, 0), tong 
  if ($('ghi').value !== st.n) $('ghi').value = st.n;
  $('tong').textContent = tien(tong); $('tt2').textContent = `${sua ? `Sửa Đơn ${sua.so} · ` : ''}${so} món · ${tien(tong)}`;
  $('tendon').textContent = sua ? `Đang sửa ${tenDon({...sua, ban})}` : quan ? tenCho(ban) || 'Nhập đơn hộ khách' : ban ? tenCho(ban) : 'Đơn của bạn';
- $('chonban').hidden = !quan; for (const b of $('oban').children) b.setAttribute('aria-pressed', +b.dataset.b === ban);
+ $('chonban').hidden = !quan; veBan();
  $('guichu').textContent = dangGui ? 'Đang gửi...' : sua ? `Lưu Đơn ${sua.so}` : 'Order';
  $('oly').hidden = !suaId; $('gui').disabled = !so || dangGui || (!!suaId && !sua);
  $('xoa').textContent = quan ? 'Thôi, về trang quán' : 'Xoá đơn'; $('xoa').hidden = !so && !quan; };
-$('oban').innerHTML = CHO.map(b => `<button type="button" data-b="${b}">${tenCho(b)}</button>`).join('');
+$('oban').innerHTML = CHO.map(b => `<button type="button" data-b="${b}">${tenCho(b)}<span></span></button>`).join('');
 $('oban').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || dangGui) return; ban = +b.dataset.b; $('chonban').classList.remove('thieu'); doi(); });
-const doi = () => { delete st.ma; $('bao').textContent = ''; ve(); nho('vayla-don', st); };
+const doi = () => { delete st.ma; daHoi = ''; $('banco').classList.remove('hoi'); $('bao').textContent = ''; ve(); nho('vayla-don', st); };
 
 document.addEventListener('click', e => { const b = e.target.closest('.dem button'); if (!b || dangGui) return; const k = b.parentNode.dataset.m, n = Math.min(99, (st.q[k] || 0) + +b.dataset.d);
  if (n > 0) { st.q[k] = n; if (st.c[k]) st.c[k].length = Math.min(st.c[k].length, n); } else { delete st.q[k]; delete st.g[k]; delete st.c[k]; } doi(); });
@@ -56,6 +71,9 @@ $('xoa').addEventListener('click', () => { if (quan) location.href = '/quan'; el
 $('gui').addEventListener('click', async () => {
  if (dangGui) return;
  if (!suaId && ban === null) { $('chonban').classList.add('thieu'); $('chonban').scrollIntoView({block: 'center'}); return $('bao').textContent = 'Chọn số bàn hoặc mang đi trước nhé.'; }
+ // Giống hệt một đơn chưa tính tiền thì hỏi lại một lần. Lần gửi lại do mạng yếu (đã có st.ma) thì không hỏi
+ if (quan && !suaId && !st.ma && !daHoi) { dangGui = true; ve(); await layBan(); dangGui = false; ve(); const d = trung();
+  if (d) { daHoi = 'roi'; $('banco').classList.add('hoi'); $('bao').textContent = `Giống hệt Đơn ${d.so} của ${ban ? tenCho(ban) : 'khách mang đi'} lúc ${gio(d.tao)}, chưa tính tiền. Khách gọi thêm thật thì bấm Order lần nữa.`; return; } }
  st.ma ??= crypto.randomUUID(); nho('vayla-don', st); dangGui = true; $('bao').textContent = ''; ve();
  try {
   if (suaId) { await goi(`/api/quan/don/${suaId}/sua`, {v: sua.v, ban: ban ?? undefined, mon: mon(), g: st.n, ly: $('ly').value}); location.href = '/quan'; return; }
@@ -90,7 +108,8 @@ if (!quan) nap(nho('vayla-don'));
 ve(); hoiDon(); hoiMo();
 if (suaId) goi('/api/quan/don/' + suaId).then(d => { sua = d; ban = d.ban; nap({q: Object.fromEntries(d.mon.map(x => [x.k, x.n])), c: Object.fromEntries(d.mon.map(x => [x.k, x.c])), g: Object.fromEntries(d.mon.map(x => [x.k, x.g])), n: d.g}); ve(); })
  .catch(e => { $('bao').textContent = e.message; if (e.ma === 401) location.href = '/quan'; });
-if (quan) { document.querySelector('.dau').hidden = true; document.title = suaId ? 'Sửa đơn' : 'Nhập đơn'; }
+if (quan) { layBan(); setInterval(() => { if (!document.hidden && !dangGui) layBan(); }, 5000); document.addEventListener('visibilitychange', () => { if (!document.hidden) layBan(); }); goi('/api/toi').then(x => { laChu = x.toi?.vai === 'chu'; veBan(); }, () => {});
+ document.querySelector('.dau').hidden = true; document.title = suaId ? 'Sửa đơn' : 'Nhập đơn'; }
 
 // Logo nhỏ trên thanh menu chỉ hiện khi logo lớn đã cuộn khuất
 const xemLogo = new IntersectionObserver(e => document.querySelector('header').classList.toggle('an', e[e.length - 1].isIntersecting), {rootMargin: '-72px 0px 0px 0px'});
